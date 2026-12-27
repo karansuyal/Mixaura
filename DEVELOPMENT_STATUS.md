@@ -98,3 +98,13 @@ Not built: multi-select, group, crop, multiple pages, SVG/PDF export, transparen
 Added: up to 20 pages, shift-click multi-select and groups, star/hexagon/arrow, fonts, spacing, line height, outline, gradient, shadow, 10 searchable layouts, more sizes and custom size, transparent PNG, multi-page PDF (raster).
 Verified: build and 4 model tests. Not verified: in-browser interaction; no new tests for these features.
 Not built: crop, curved text, font upload, SVG export, favourites/recent templates, asset library, brand kit, AI tools (need provider key and backend adapters).
+
+## Product Studio Milestone 1 (27 Dec 2026)
+Editor: up to 10 images, plain-background removal (colour flood fill, not AI), crop, rotate, flip, adjustments, position, shadow, reflection, gradients/transparent, headline/price, compare, per-image undo/redo, variations, PNG/JPG/WebP export, save to projects. Runs in the browser; uses no credits; originals are not modified or uploaded (saved projects hold the output only, so edits can't be reopened).
+Verified: production build; 7 unit tests (design and product). Not verified: in-browser interaction, mobile layout.
+Next: M2 AI removal/scenes via FastAPI adapters with credit charging (needs provider and key); M3 photography styles and mockups; M4 e-commerce and marketing templates; M5 AI assistant and batch ZIP.
+
+## Product Studio tools (27 Dec 2026)
+Added: 8 flat mockups, marketplace size presets, feature and dimension graphics, marketing creatives, studio light, apply-to-all, batch ZIP (PNG/JPG/WebP), measured photo check (not AI), tabbed tool layout.
+Verified: build, unit tests, ZIP opens in Python. Not verified: in-browser interaction.
+Not built: AI background removal/scenes, product recognition, titles, descriptions, SEO keywords (need provider key, backend adapters, credit charging); photorealistic mockups.
