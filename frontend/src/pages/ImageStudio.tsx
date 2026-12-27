@@ -43,22 +43,25 @@ function compose(out: HTMLCanvasElement, img: HTMLCanvasElement, texts: Layer[],
 
 const tool = "inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-2 disabled:opacity-40";
 
-export default function ImageStudio() {
+const panels: Record<string, string> = { crop: "crop", resize: "resize", adjust: "adjust", filters: "adjust", text: "text", replace: "ocr" };
+
+export default function ImageStudio({ focus }: { focus: string }) {
+  const first = focus ? panels[focus] ?? "none" : "resize";
   const [history, setHistory] = useState<Frame[]>([]);
   const [at, setAt] = useState(0);
   const [name, setName] = useState("image");
   const [error, setError] = useState("");
   const [original, setOriginal] = useState(false);
-  const [cropping, setCropping] = useState(false);
+  const [cropping, setCropping] = useState(focus === "crop");
   const [box, setBox] = useState<Box | null>(null);
   const [size, setSize] = useState({ w: "", h: "" });
-  const [format, setFormat] = useState("image/png");
+  const [format, setFormat] = useState(focus === "compress" || focus === "convert" ? "image/jpeg" : "image/png");
   const [quality, setQuality] = useState(85);
   const start = useRef<{ x: number; y: number } | null>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const image = history[at]?.img;
   const texts = history[at]?.texts ?? [];
-  const [panel, setPanel] = useState("resize");
+  const [panel, setPanel] = useState(focus ? panels[focus] ?? "none" : "resize");
   const [zoom, setZoom] = useState(100);
   const [adjust, setAdjust] = useState(plain);
   const [picked, setPicked] = useState<string | null>(null);
@@ -124,7 +127,7 @@ export default function ImageStudio() {
     const list = [...history.slice(0, at + 1), { img, texts: words ? [...texts, added] : texts }];
     if (list.length > 11) list.splice(1, list.length - 11);
     setHistory(list); setAt(list.length - 1); setSaved(null);
-    if (words) { setPicked(id); setPanel("text"); }
+    if (words) { setPicked(id); if (!focus) setPanel("text"); }
   }
 
   function save() {
@@ -134,7 +137,7 @@ export default function ImageStudio() {
         if (!blob) throw new Error("Save failed");
         const project = await saveProject(projectId, name, blob);
         loaded.current = project.id; setSaved(image);
-        setParams({ project: String(project.id) }, { replace: true });
+        setParams((p) => { p.set("project", String(project.id)); return p; }, { replace: true });
       } catch (e) {
         setError(e instanceof TypeError ? "Can’t reach Mixaura. Try again." : (e as Error).message);
       } finally { setSaving(false); }
@@ -160,8 +163,8 @@ export default function ImageStudio() {
     try {
       const bmp = await createImageBitmap(file);
       if (bmp.width * bmp.height > MAX_PIXELS) return setError("Choose an image under 40 megapixels.");
-      setHistory([{ img: make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0)), texts: [] }]); setAdjust(plain); setPanel("resize");
-      setAt(0); setSaved(null); loaded.current = null; setParams({}, { replace: true }); setName(file.name.replace(/\.[^.]+$/, "")); setCropping(false);
+      setHistory([{ img: make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0)), texts: [] }]); setAdjust(plain); setPanel(first);
+      setAt(0); setSaved(null); loaded.current = null; setParams((p) => { p.delete("project"); return p; }, { replace: true }); setName(file.name.replace(/\.[^.]+$/, "")); setCropping(first === "crop");
     } catch { setError("This image couldn’t be read."); }
   }
 
@@ -208,7 +211,7 @@ export default function ImageStudio() {
     if (!box || box.w < 1 || box.h < 1) return;
     push(make(box.w, box.h, (c) => c.drawImage(image, -box.x, -box.y)),
       (l) => ({ ...l, x: (l.x * image.width - box.x) / box.w, y: (l.y * image.height - box.y) / box.h, size: (l.size * image.width) / box.w }));
-    setCropping(false); setPanel("resize");
+    setCropping(first === "crop"); setBox(null); setPanel(first);
   }
 
   function download() {
@@ -233,7 +236,7 @@ export default function ImageStudio() {
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void open(e.dataTransfer.files[0]); }}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-bold tracking-tight">Image Studio</h1>
+        <span className="mr-auto truncate text-sm text-muted">{image ? `${name}, ${image.width} × ${image.height} px` : "No image yet"}</span>
         {image && <label className={`${tool} cursor-pointer focus-within:outline-2`}><Upload className="size-4" />New image{picker}</label>}
         {image && <Button onClick={save} loading={saving} disabled={saved === image}><Save className="size-4" />{saved === image ? "Saved" : "Save"}</Button>}
       </div>
@@ -247,8 +250,8 @@ export default function ImageStudio() {
           {picker}
         </label>
       ) : (
-        <div className="mt-4 grid gap-3 lg:grid-cols-[5rem_1fr_17rem]">
-          <div aria-label="Tools" className="card flex h-fit gap-1 overflow-x-auto p-1.5 lg:flex-col">
+        <div className={`mt-4 grid gap-3 ${focus ? "lg:grid-cols-[1fr_17rem]" : "lg:grid-cols-[5rem_1fr_17rem]"}`}>
+          <div aria-label="Tools" hidden={!!focus} className={`card ${focus ? "hidden" : "flex"} h-fit gap-1 overflow-x-auto p-1.5 lg:flex-col`}>
             {([["ocr", "Replace", ScanText], ["text", "Text", Type], ["crop", "Crop", Crop], ["resize", "Resize", Scaling], ["adjust", "Adjust", SlidersHorizontal]] as const).map(([id, label, Icon]) => (
               <button key={id} aria-pressed={panel === id} className={`flex min-w-16 flex-1 flex-col items-center gap-1 rounded-[10px] py-2.5 text-xs font-medium ${panel === id ? "btn-grad text-white" : "text-muted hover:bg-surface-2"}`}
                 onClick={() => { setPanel(id); setCropping(id === "crop"); setBox(null); setOriginal(false); }}><Icon className="size-5" />{label}</button>
@@ -258,10 +261,10 @@ export default function ImageStudio() {
             <div className="flex flex-wrap gap-2">
               <button className={tool} aria-label="Undo" disabled={at === 0} onClick={() => setAt(at - 1)}><Undo2 className="size-4" /></button>
               <button className={tool} aria-label="Redo" disabled={at === history.length - 1} onClick={() => setAt(at + 1)}><Redo2 className="size-4" /></button>
-              <button className={tool} aria-label="Rotate left" onClick={() => rotate(-1)}><RotateCcw className="size-4" /></button>
-              <button className={tool} aria-label="Rotate right" onClick={() => rotate(1)}><RotateCw className="size-4" /></button>
-              <button className={tool} aria-label="Flip horizontally" onClick={() => flip(-1, 1)}><FlipHorizontal2 className="size-4" /></button>
-              <button className={tool} aria-label="Flip vertically" onClick={() => flip(1, -1)}><FlipVertical2 className="size-4" /></button>
+              {(!focus || focus === "rotate") && <button className={tool} aria-label="Rotate left" onClick={() => rotate(-1)}><RotateCcw className="size-4" /></button>}
+              {(!focus || focus === "rotate") && <button className={tool} aria-label="Rotate right" onClick={() => rotate(1)}><RotateCw className="size-4" /></button>}
+              {(!focus || focus === "flip") && <button className={tool} aria-label="Flip horizontally" onClick={() => flip(-1, 1)}><FlipHorizontal2 className="size-4" /></button>}
+              {(!focus || focus === "flip") && <button className={tool} aria-label="Flip vertically" onClick={() => flip(1, -1)}><FlipVertical2 className="size-4" /></button>}
               <button className={tool} aria-pressed={original} disabled={cropping} onClick={() => setOriginal(!original)}><Eye className="size-4" />{original ? "Show edited" : "Show original"}</button>
               <label className="ml-auto flex items-center gap-2 text-xs text-muted">Zoom {zoom}%<input type="range" min={50} max={300} step={10} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="w-24 accent-[var(--action)]" /></label>
             </div>
@@ -280,7 +283,7 @@ export default function ImageStudio() {
                     const hit = [...boxes.current].reverse().find((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
                     const l = texts.find((x) => x.id === hit?.id);
                     if (!l || original) return;
-                    e.currentTarget.setPointerCapture(e.pointerId); setPicked(l.id); setPanel("text");
+                    e.currentTarget.setPointerCapture(e.pointerId); setPicked(l.id); if (!focus) setPanel("text");
                     held.current = { id: l.id, dx: p.x - l.x * image.width, dy: p.y - l.y * image.height };
                   }}
                   onPointerMove={(e) => {
@@ -329,8 +332,8 @@ export default function ImageStudio() {
             {panel === "adjust" && (
               <div className="space-y-3">
                 <h2 className="font-semibold">Adjust</h2>
-                <div className="grid grid-cols-2 gap-2">{looks.map(([n, a]) => <button key={n} className={tool} onClick={() => tune(a)}>{n}</button>)}</div>
-                {(["brightness", "contrast", "saturate"] as const).map((k) => <label key={k} className="block capitalize">{k === "saturate" ? "saturation" : k} {adjust[k]}%<input type="range" min={50} max={150} value={adjust[k]} onChange={(e) => tune({ ...adjust, [k]: +e.target.value })} className="w-full accent-[var(--action)]" /></label>)}
+                {focus !== "adjust" && <div className="grid grid-cols-2 gap-2">{looks.map(([n, a]) => <button key={n} className={tool} onClick={() => tune(a)}>{n}</button>)}</div>}
+                {focus !== "filters" && (["brightness", "contrast", "saturate"] as const).map((k) => <label key={k} className="block capitalize">{k === "saturate" ? "saturation" : k} {adjust[k]}%<input type="range" min={50} max={150} value={adjust[k]} onChange={(e) => tune({ ...adjust, [k]: +e.target.value })} className="w-full accent-[var(--action)]" /></label>)}
               </div>
             )}
             {panel === "crop" && <p className="text-muted">Drag on the image, then choose Apply crop.</p>}
@@ -344,7 +347,7 @@ export default function ImageStudio() {
               <button className={tool} onClick={resize}>Apply size</button>
             </div>
             )}
-            <div className="space-y-3 border-t border-border pt-4">
+            <div className={`space-y-3 ${panel === "none" ? "" : "border-t border-border pt-4"}`}>
               <h2 className="font-semibold">Export</h2>
               <label className="block">Format
                 <select value={format} onChange={(e) => setFormat(e.target.value)} className="mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3">

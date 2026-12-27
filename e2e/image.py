@@ -13,6 +13,7 @@ with sync_playwright() as p:
     page.locator("#password").fill("correct-horse-battery")
     page.get_by_role("button", name="Create account").click()
     page.get_by_role("link", name="Image Studio").last.click()
+    page.get_by_role("link", name="All-in-one editor").click()
     page.locator("input[type=file]").set_input_files("test-image.png")
     width, height = page.get_by_label("Width"), page.get_by_label("Height")
     expect(width).to_have_value("400")

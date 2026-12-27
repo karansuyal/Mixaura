@@ -84,3 +84,6 @@ Not done: Word/Excel/PowerPoint to PDF (needs LibreOffice in a Docker deploy), l
 ## PDF Studio Phases 4, 6, 7 (27 Dec 2026)
 Password add/remove, redaction (rasterised), metadata removal, text extraction, on-device OCR, compress, flatten, repair, text compare, batch, fillable text fields.
 Not done: AI assistant (needs a paid API key and cost approval), Office to PDF (needs LibreOffice), editing existing PDF text.
+
+## Image Studio sections (27 Dec 2026)
+Card home with a separate section per existing tool, plus the all-in-one editor. No new processing features.

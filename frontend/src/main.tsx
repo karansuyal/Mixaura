@@ -11,7 +11,7 @@ import { Admin, Credits } from "./pages/Insights";
 import { Pricing, Projects, Templates } from "./pages/Browse";
 import { Forgot, ResetPassword, Settings } from "./pages/Account";
 
-const ImageStudio = lazy(() => import("./pages/ImageStudio"));
+const ImageHub = lazy(() => import("./pages/ImageHub"));
 import DesignStudio from "./pages/DesignStudio";
 const Landing = lazy(() => import("./pages/Landing"));
 const ProductStudio = lazy(() => import("./pages/ProductStudio"));
@@ -41,7 +41,7 @@ createRoot(document.getElementById("root")!).render(
       <Route path="admin" element={<Admin />} />
       <Route path="settings" element={<Settings />} />
       <Route index element={<Overview />} />
-      <Route path="studio/image" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ImageStudio /></Suspense></div>} />
+      <Route path="studio/image" element={<Suspense fallback={<p role="status">Loading editor…</p>}><ImageHub /></Suspense>} />
       <Route path="studio/design" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><DesignStudio /></Suspense></div>} />
       <Route path="studio/pdf" element={<Suspense fallback={<p role="status">Loading editor…</p>}><PdfHub /></Suspense>} />
       <Route path="studio/product" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ProductStudio /></Suspense></div>} />
