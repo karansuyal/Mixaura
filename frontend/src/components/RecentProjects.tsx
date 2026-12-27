@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { FolderOpen, Trash2 } from "lucide-react";
-import { deleteProject, imageUrl, listProjects, type Project } from "../lib/projects";
+import { deleteProject, listProjects, thumbUrl, type Project } from "../lib/projects";
 
 export default function RecentProjects({ onCount }: { onCount?: (n: number) => void }) {
   const [items, setItems] = useState<Project[] | null>(null);
@@ -33,7 +33,7 @@ export default function RecentProjects({ onCount }: { onCount?: (n: number) => v
       {items.map((p) => (
         <li key={p.id} className="overflow-hidden rounded-[14px] border border-border bg-surface">
           <Link to={`/studio/image?project=${p.id}`}>
-            <img src={imageUrl(p)} alt="" loading="lazy" className="h-32 w-full bg-surface-2 object-contain" />
+            <img src={thumbUrl(p)} alt="" loading="lazy" className="h-32 w-full bg-surface-2 object-contain" />
             <p className="truncate px-3 pt-2 text-sm font-semibold">{p.name}</p>
           </Link>
           <div className="flex items-center justify-between pl-3 text-xs text-muted">

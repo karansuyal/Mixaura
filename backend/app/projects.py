@@ -1,3 +1,5 @@
+import io
+from PIL import Image
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func, select
 from .db import Project, now
@@ -50,6 +52,16 @@ def make_router(current, db):
     @router.get("/{project_id}/image")
     def picture(p=Depends(owned)):
         return Response(p.data, media_type=p.mime)
+
+    @router.get("/{project_id}/thumb")
+    def thumb(p=Depends(owned)):
+        try:
+            image = Image.open(io.BytesIO(p.data))
+            if image.width * image.height > 40_000_000: raise ValueError
+            image.thumbnail((360, 360))
+            out = io.BytesIO(); image.save(out, "WEBP", quality=75)
+        except Exception: raise HTTPException(422, "No preview for this image")
+        return Response(out.getvalue(), media_type="image/webp")
 
     @router.delete("/{project_id}", status_code=204)
     def remove(p=Depends(owned), s=Depends(db)):

@@ -3,7 +3,7 @@ export type Line = { text: string; x: number; y: number; w: number; h: number };
 export async function detectText(image: HTMLCanvasElement): Promise<Line[]> {
   const { createWorker } = await import("tesseract.js");
   const base = `${window.location.origin}/tesseract`;
-  const worker = await createWorker("eng", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
+  const worker = await createWorker("eng+hin", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
   try {
     const { data } = await worker.recognize(image);
     return data.lines.filter((l) => l.confidence > 40 && l.text.trim())

@@ -14,7 +14,7 @@ async function ocr(file: File, progress: (s: string) => void) {
   const doc = await getDocument({ data: await file.arrayBuffer() }).promise;
   if (doc.numPages > 20) throw new Error("OCR works up to 20 pages.");
   const base = `${window.location.origin}/tesseract`;
-  const worker = await createWorker("eng", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
+  const worker = await createWorker("eng+hin", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
   try {
     const out = await PDFDocument.create();
     for (let n = 1; n <= doc.numPages; n++) {

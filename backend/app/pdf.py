@@ -1,9 +1,12 @@
 """Organize PDFs. Files are processed for this request only and never stored by the app."""
 import base64, io, json, re, threading, zipfile
+from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from typing import Literal
 from .convert import convert
@@ -17,6 +20,17 @@ def slot():
     if not SLOTS.acquire(blocking=False): raise HTTPException(503, "The server is busy. Try again in a minute.")
     try: yield
     finally: SLOTS.release()
+
+pdfmetrics.registerFont(TTFont("Devanagari", str(Path(__file__).parent / "fonts" / "Lohit-Devanagari.ttf"), shapable=True))
+HINDI = re.compile("[\u0900-\u097f]")
+
+def check_text(text):
+    re.sub("[\u0900-\u097f\u200c\u200d]", "", text).encode("cp1252")
+
+def write(c, x, y, text, font, size, centred=False):
+    hindi = bool(HINDI.search(text))
+    c.setFont("Devanagari" if hindi else font, size)
+    (c.drawCentredString if centred else c.drawString)(x, y, text, shaping=hindi)
 
 def read(upload: UploadFile):
     data = upload.file.read()
@@ -41,7 +55,7 @@ def mark(m):
             or not 0 < len(points) <= 1000 or any(not 0 <= v <= 1 for p in points for v in p):
         raise ValueError
     text = str(m.get("text", ""))[:200]
-    text.encode("cp1252")
+    check_text(text)
     return kind, color, points, min(72, max(6, int(m["size"]))), text, picture(m["image"]) if kind == "image" else None
 
 def draw(c, w, h, kind, color, points, size, text, image):
@@ -53,7 +67,7 @@ def draw(c, w, h, kind, color, points, size, text, image):
     if kind == "highlight": c.setFillAlpha(0.35); c.rect(x, y, bw, bh, stroke=0, fill=1)
     elif kind == "rect": c.rect(x, y, bw, bh)
     elif kind == "ellipse": c.ellipse(x, y, x + bw, y + bh)
-    elif kind == "text": c.setFont("Helvetica", size); c.drawString(ax, ay, text)
+    elif kind == "text": write(c, ax, ay, text, "Helvetica", size)
     elif kind == "image": c.drawImage(image, x, y, bw, bh, preserveAspectRatio=True, mask="auto")
     else:
         for a, b in zip(p, p[1:]): c.line(*a, *b)
@@ -63,14 +77,14 @@ def options(raw):
     try:
         o = json.loads(raw)
         text = {k: str(o.get(k, "")).strip()[:100] for k in ("watermark", "header", "footer")}
-        "".join(text.values()).encode("cp1252")
+        check_text("".join(text.values()))
         marks = {int(k): [mark(m) for m in v[:200]] for k, v in o.get("marks", {}).items()}
         sign = o.get("sign")
         if sign:
             image = picture(sign["image"])
             sign = (int(sign["page"]), {"bl": 0, "bc": 0.5, "br": 1}[sign["pos"]], image)
         return {**text, "numbers": bool(o.get("numbers")), "sign": sign, "marks": marks}
-    except UnicodeEncodeError: raise HTTPException(422, "Only English and Western European text is supported for now")
+    except UnicodeEncodeError: raise HTTPException(422, "Only English, Hindi and Western European text is supported for now")
     except Exception: raise HTTPException(422, "Those edit settings aren't valid")
 
 def stamp(page, o, n, total):
@@ -84,14 +98,14 @@ def stamp(page, o, n, total):
     c.translate(x, y)
     for m in o["marks"].get(n, []): draw(c, w, h, *m)
     c.setFont("Helvetica", 10)
-    c.drawCentredString(w / 2, h - 24, o["header"])
-    c.drawCentredString(w / 2, 26, o["footer"])
+    write(c, w / 2, h - 24, o["header"], "Helvetica", 10, True)
+    write(c, w / 2, 26, o["footer"], "Helvetica", 10, True)
+    c.setFont("Helvetica", 10)
     if o["numbers"]: c.drawCentredString(w / 2, 12, f"{n + 1} / {total}")
     if signed: c.drawImage(o["sign"][2], 36 + o["sign"][1] * (w - 72 - 150), 44, 150, 60, preserveAspectRatio=True, mask="auto")
     if o["watermark"]:
         c.translate(w / 2, h / 2); c.rotate(45); c.setFillAlpha(0.18)
-        c.setFont("Helvetica-Bold", min(64, 1.7 * w / max(len(o["watermark"]), 1)))
-        c.drawCentredString(0, 0, o["watermark"])
+        write(c, 0, 0, o["watermark"], "Helvetica-Bold", min(64, 1.7 * w / max(len(o["watermark"]), 1)), True)
     c.showPage(); c.save()
     page.merge_page(PdfReader(b).pages[0])
 

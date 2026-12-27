@@ -19,7 +19,7 @@ function make(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void
 }
 
 type Layer = { id: string; text: string; x: number; y: number; size: number; color: string; font: string; align: CanvasTextAlign; opacity: number };
-type Frame = { img: HTMLCanvasElement; texts: Layer[] };
+type Frame = { img: HTMLCanvasElement; texts: Layer[]; adjust: Adjust };
 type Hit = { id: string; x: number; y: number; w: number; h: number };
 type Adjust = { brightness: number; contrast: number; saturate: number; grayscale: number };
 const plain: Adjust = { brightness: 100, contrast: 100, saturate: 100, grayscale: 0 };
@@ -64,7 +64,8 @@ export default function ImageStudio({ focus }: { focus: string }) {
   const texts = history[at]?.texts ?? [];
   const [panel, setPanel] = useState(focus ? panels[focus] ?? "none" : "resize");
   const [zoom, setZoom] = useState(100);
-  const [adjust, setAdjust] = useState(plain);
+  const adjust = history[at]?.adjust ?? plain;
+  const last = useRef({ key: "", time: 0 });
   const [picked, setPicked] = useState<string | null>(null);
   const boxes = useRef<Hit[]>([]);
   const held = useRef<{ id: string; dx: number; dy: number } | null>(null);
@@ -79,10 +80,10 @@ export default function ImageStudio({ focus }: { focus: string }) {
   const [params, setParams] = useSearchParams();
   const projectId = Number(params.get("project")) || null;
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<HTMLCanvasElement | null>(null);
+  const [saved, setSaved] = useState<Frame | null>(null);
   const loaded = useRef<number | null>(null);
   const navigate = useNavigate();
-  useUnsavedWarning(!!image && saved !== image);
+  useUnsavedWarning(!!image && saved !== history[at]);
 
   useEffect(() => {
     if (!projectId || loaded.current === projectId) return;
@@ -97,7 +98,8 @@ export default function ImageStudio({ focus }: { focus: string }) {
         if (stale) return;
         const canvas = make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0));
         loaded.current = projectId;
-        setHistory([{ img: canvas, texts: [] }]); setAt(0); setSaved(canvas); setAdjust(plain);
+        const frame = { img: canvas, texts: [], adjust: plain };
+        setHistory([frame]); setAt(0); setSaved(frame);
       } catch { if (!stale) setError("This project couldn’t be opened."); }
     })();
     return () => { stale = true; };
@@ -108,9 +110,21 @@ export default function ImageStudio({ focus }: { focus: string }) {
     compose(el, image, texts, adjust);
     return el;
   }
-  const setTexts = (next: Layer[]) => { setHistory((h) => h.map((f, i) => (i === at ? { ...f, texts: next } : f))); setSaved(null); };
-  const edit = (change: Partial<Layer>) => setTexts(texts.map((l) => (l.id === picked ? { ...l, ...change } : l)));
-  const tune = (next: Adjust) => { setAdjust(next); setSaved(null); };
+  // Keeps the original, at most 30 steps and at most 10 edited pictures to limit memory.
+  function commit(list: Frame[]) {
+    while (list.length > 31 || new Set(list.map((f) => f.img)).size > 11) list.splice(1, 1);
+    setHistory(list); setAt(list.length - 1); setSaved(null);
+  }
+  /** Rapid changes of the same kind (typing, dragging, sliders) become one undo step. */
+  function record(change: Partial<Frame>, key: string) {
+    const now = Date.now();
+    const merge = last.current.key === key && now - last.current.time < 800 && at > 0 && at === history.length - 1;
+    last.current = { key, time: now };
+    commit([...history.slice(0, merge ? at : at + 1), { ...history[at], ...change }]);
+  }
+  const setTexts = (next: Layer[], key = `texts:${picked}:${next.length}`) => record({ texts: next }, key);
+  const edit = (change: Partial<Layer>) => setTexts(texts.map((l) => (l.id === picked ? { ...l, ...change } : l)), `edit:${picked}:${Object.keys(change)}`);
+  const tune = (next: Adjust) => record({ adjust: next }, "adjust");
   function addText() {
     const id = crypto.randomUUID();
     setTexts([...texts, { id, text: "Dream Big", x: 0.5, y: 0.5, size: 0.1, color: "#ffffff", font: fonts[0], align: "center", opacity: 100 }]);
@@ -129,19 +143,19 @@ export default function ImageStudio({ focus }: { focus: string }) {
     const id = crypto.randomUUID(), words = replacement.trim();
     const added: Layer = { id, text: words, x: (chosen!.x + chosen!.w / 2) / img.width, y: (chosen!.y + chosen!.h / 2) / img.height,
       size: (chosen!.h * 1.1) / img.width, color: colour, font: fonts[0], align: "center", opacity: 100 };
-    const list = [...history.slice(0, at + 1), { img, texts: words ? [...texts, added] : texts }];
-    if (list.length > 11) list.splice(1, list.length - 11);
-    setHistory(list); setAt(list.length - 1); setSaved(null);
+    last.current.key = "";
+    commit([...history.slice(0, at + 1), { img, texts: words ? [...texts, added] : texts, adjust }]);
     if (words) { setPicked(id); if (!focus) setPanel("text"); }
   }
 
   function save() {
+    const frame = history[at];
     setSaving(true); setError("");
     flat().toBlob(async (blob) => {
       try {
         if (!blob) throw new Error("Save failed");
         const project = await saveProject(projectId, name, blob);
-        loaded.current = project.id; setSaved(image);
+        loaded.current = project.id; setSaved(frame);
         setParams((p) => { p.set("project", String(project.id)); return p; }, { replace: true });
       } catch (e) {
         setError(e instanceof TypeError ? "Can’t reach Mixaura. Try again." : (e as Error).message);
@@ -168,16 +182,15 @@ export default function ImageStudio({ focus }: { focus: string }) {
     try {
       const bmp = await createImageBitmap(file);
       if (bmp.width * bmp.height > MAX_PIXELS) return setError("Choose an image under 40 megapixels.");
-      setHistory([{ img: make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0)), texts: [] }]); setAdjust(plain); setPanel(first);
+      setHistory([{ img: make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0)), texts: [], adjust: plain }]); setPanel(first);
       setAt(0); setSaved(null); loaded.current = null; setParams((p) => { p.delete("project"); return p; }, { replace: true }); setName(file.name.replace(/\.[^.]+$/, "")); setCropping(first === "crop");
     } catch { setError("This image couldn’t be read."); }
   }
 
   function push(img: HTMLCanvasElement, move: (l: Layer) => Layer = (l) => l) {
-    const list = [...history.slice(0, at + 1), { img, texts: texts.map(move) }];
-    // Keep the original plus the latest 10 steps to limit memory.
-    if (list.length > 11) list.splice(1, list.length - 11);
-    setHistory(list); setAt(list.length - 1); setError("");
+    last.current.key = "";
+    commit([...history.slice(0, at + 1), { img, texts: texts.map(move), adjust }]);
+    setError("");
   }
 
   const rotate = (dir: 1 | -1) => push(make(image.height, image.width, (c) => {
@@ -243,7 +256,7 @@ export default function ImageStudio({ focus }: { focus: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto truncate text-sm text-muted">{image ? `${name}, ${image.width} × ${image.height} px` : "No image yet"}</span>
         {image && <label className={`${tool} cursor-pointer focus-within:outline-2`}><Upload className="size-4" />New image{picker}</label>}
-        {image && <Button onClick={save} loading={saving} disabled={saved === image}><Save className="size-4" />{saved === image ? "Saved" : "Save"}</Button>}
+        {image && <Button onClick={save} loading={saving} disabled={saved === history[at]}><Save className="size-4" />{saved === history[at] ? "Saved" : "Save"}</Button>}
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-error">{error}</p>}
 

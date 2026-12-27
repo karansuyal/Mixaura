@@ -31,7 +31,7 @@ def test_edits():
     r = post({"watermark": "DRAFT", "header": "Top", "numbers": True})
     text = PdfReader(io.BytesIO(r.content)).pages[1].extract_text()
     assert all(s in text for s in ("DRAFT", "Top", "2 / 2"))
-    assert post({"watermark": "नमस्ते"}).status_code == 422
+    assert post({"watermark": "中文"}).status_code == 422
     assert post({"sign": {"page": 0, "pos": "br", "image": "data:image/png;base64,AAAA"}}).status_code == 422
 
 def test_marks():
