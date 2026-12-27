@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Check, Menu, X } from "lucide-react";
 import { Logo, ThemeToggle } from "../components/ui";
 import { studios } from "../lib/studios";
+import { Mountain, Poster, Sneaker } from "../components/Art";
 
 const links = [["Features", "#features"], ["How it works", "#how"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
 const demos = [
@@ -56,7 +57,7 @@ export default function Landing() {
           <div aria-hidden className="[perspective:1200px]">
             <div className="card flex gap-3 p-3 shadow-2xl shadow-action/50 lg:[transform:rotateY(-14deg)_rotateX(4deg)]">
               <div className="space-y-3">{studios.map(({ id, icon: Icon }) => <span key={id} className="grid size-9 place-items-center rounded-lg bg-surface-2"><Icon className="size-4 text-link" /></span>)}</div>
-              <img src="/art/mountain.webp" alt="" className="h-64 min-w-0 flex-1 rounded-lg object-cover" />
+              <Mountain className="h-64 min-w-0 flex-1 rounded-lg" />
               <div className="w-20 space-y-3">{[80, 55, 70, 40].map((n) => <span key={n} className="block h-2 rounded bg-surface-2" style={{ width: `${n}%` }} />)}<span className="btn-grad block h-7 rounded-md" /></div>
             </div>
           </div>
@@ -74,8 +75,8 @@ export default function Landing() {
 
       <section className="mx-auto max-w-6xl px-5 pt-14">
         <div className="grid items-end gap-4 sm:grid-cols-[1.5fr_1fr_0.77fr]">
-          {[["photo", "Image editing"], ["sneaker", "Product photos"], ["poster", "Posters"]].map(([art, label]) => (
-            <figure key={art} className="card p-2"><img src={`/art/${art}.webp`} alt={`Sample artwork: ${label.toLowerCase()}`} loading="lazy" className="w-full rounded-[10px]" /><figcaption className="px-1 pt-2 text-sm font-semibold">{label}<span className="font-normal text-muted"> · sample artwork</span></figcaption></figure>
+          {([[Mountain, "Image editing"], [Sneaker, "Product photos"], [Poster, "Posters"]] as const).map(([Art, label]) => (
+            <figure key={label} className="card p-2"><Art className="aspect-[4/3] w-full rounded-[10px]" /><figcaption className="px-1 pt-2 text-sm font-semibold">{label}<span className="font-normal text-muted"> (sample artwork)</span></figcaption></figure>
           ))}
         </div>
       </section>

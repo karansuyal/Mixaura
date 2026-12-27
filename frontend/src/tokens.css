@@ -1,9 +1,9 @@
 @import "tailwindcss";
-:root,[data-theme="light"]{--bg:#f6f6f9;--surface:#fff;--surface-2:#eeeef4;--border:#e1e1ea;--text:#111322;--muted:#5d5f76;
+:root,[data-theme="light"]{--bg:#f4f3ff;--surface:#fff;--surface-2:#ebe8ff;--border:#ded9fb;--text:#111322;--muted:#5d5f76;
 --brand:#7962f5;--action:#6a50ee;--on-action:#fff;--success:#0f7a4a;--error:#c23a3a;--link:#5a3fe0;
 --font:"Plus Jakarta Sans",system-ui,sans-serif;--r-sm:6px;--r-md:8px;--r-lg:12px;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;color-scheme:light}
-:root[data-theme="dark"]{--bg:#111322;--surface:#191b2b;--surface-2:#22243a;--border:#2e3049;--text:#f7f7fc;--muted:#a4a5b8;
+:root[data-theme="dark"]{--bg:#0b0a2a;--surface:#121140;--surface-2:#1c1a55;--border:#2b2970;--text:#f7f7fc;--muted:#a4a5b8;
 --brand:#a99aff;--link:#a99aff;--success:#2fbf7f;--error:#ff7a7a;color-scheme:dark}
 @theme inline{--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-2:var(--surface-2);--color-border:var(--border);
 --color-text:var(--text);--color-muted:var(--muted);--color-action:var(--action);--color-link:var(--link);--color-error:var(--error);--font-sans:var(--font)}
@@ -20,10 +20,14 @@ input[type=color]{width:2.75rem;height:2.5rem;border:1px solid var(--border);bor
 }
 .card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);transition:border-color .15s}
 a.card:hover{border-color:var(--link)}
-.btn-grad{background-color:var(--action);box-shadow:inset 0 1px 0 rgb(255 255 255/.18)}
+.btn-grad{background-image:linear-gradient(135deg,#5630e6,#8347f5);background-color:var(--action);box-shadow:inset 0 1px 0 rgb(255 255 255/.18)}
 .hero-grad,.grid-bg{background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:18px 18px}
 .text-grad{color:var(--brand)}
 .crop{position:relative}
 .crop::before,.crop::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--brand);pointer-events:none}
 .crop::before{left:-5px;top:-5px;border-width:2px 0 0 2px}
 .crop::after{right:-5px;bottom:-5px;border-width:0 2px 2px 0}
+/* Shared editor frame for the four studios */
+.studio{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);padding:clamp(.75rem,2vw,1.25rem)}
+.studio h1{font-size:1.15rem}
+.studio canvas{border-radius:var(--r-md)}

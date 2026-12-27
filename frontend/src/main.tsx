@@ -41,10 +41,10 @@ createRoot(document.getElementById("root")!).render(
       <Route path="admin" element={<Admin />} />
       <Route path="settings" element={<Settings />} />
       <Route index element={<Overview />} />
-      <Route path="studio/image" element={<Suspense fallback={<p role="status">Loading editor…</p>}><ImageStudio /></Suspense>} />
-      <Route path="studio/design" element={<Suspense fallback={<p role="status">Loading editor…</p>}><DesignStudio /></Suspense>} />
-      <Route path="studio/pdf" element={<Suspense fallback={<p role="status">Loading editor…</p>}><PdfStudio /></Suspense>} />
-      <Route path="studio/product" element={<Suspense fallback={<p role="status">Loading editor…</p>}><ProductStudio /></Suspense>} />
+      <Route path="studio/image" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ImageStudio /></Suspense></div>} />
+      <Route path="studio/design" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><DesignStudio /></Suspense></div>} />
+      <Route path="studio/pdf" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><PdfStudio /></Suspense></div>} />
+      <Route path="studio/product" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ProductStudio /></Suspense></div>} />
       <Route path="studio/:id" element={<Studio />} />
       <Route path="*" element={<Studio />} />
     </Route>

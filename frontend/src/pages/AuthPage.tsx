@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { api } from "../api";
 import { Button, Input, Logo, ThemeToggle } from "../components/ui";
+import LaptopArt from "../components/LaptopArt";
 import { useAuth } from "../lib/auth";
 import { studios } from "../lib/studios";
 
@@ -35,7 +36,7 @@ export default function AuthPage({ signup = false }) {
           <h2 className="text-4xl font-bold leading-tight">One Platform.<br /><span className="text-grad">Endless Possibilities.</span></h2>
           <p className="mt-4 text-[#aaa8d0]">{signup ? "Start your free creative journey." : "Welcome back. Continue creating."}</p>
         </div>
-        <img src={`/art/${signup ? "cubes" : "login"}.webp`} alt="" className="w-72 self-center [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
+        <LaptopArt className="w-full max-w-md self-center" />
       </aside>
       <main className="hero-grad flex flex-col gap-6 p-4 sm:p-6">
         <div className="flex items-center justify-between"><span className="lg:invisible"><Logo /></span><ThemeToggle /></div>
