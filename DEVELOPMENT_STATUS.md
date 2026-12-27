@@ -76,3 +76,7 @@ Watermark, header, footer, page numbers, drawn signature (visual only, not a cer
 ## PDF Studio Phase 2b (27 Dec 2026)
 Place text, image, highlight, freehand draw, rectangle, ellipse and line; erase; undo/redo.
 Remaining in Phase 2: editing text already in the PDF; moving or resizing placed items.
+
+## PDF Studio Phase 3 (27 Dec 2026)
+PDF to Word (text), Excel (bordered tables), PowerPoint (page pictures), JPG, PNG. Images to PDF via upload.
+Not done: Word/Excel/PowerPoint to PDF (needs LibreOffice in a Docker deploy), layout-preserving Word, OCR.

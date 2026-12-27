@@ -43,3 +43,21 @@ def test_marks():
     r = post([{**base, "type": t, "text": "Hello"} for t in ("highlight", "rect", "ellipse", "line", "draw", "text")])
     assert "Hello" in PdfReader(io.BytesIO(r.content)).pages[0].extract_text()
     assert post([{**base, "type": "rect", "color": "red"}]).status_code == 422
+
+def test_convert():
+    from docx import Document
+    from openpyxl import load_workbook
+    from reportlab.pdfgen.canvas import Canvas
+    b = io.BytesIO(); k = Canvas(b)
+    k.drawString(60, 700, "Invoice"); k.grid([50, 150, 250], [500, 530, 560])
+    k.drawString(60, 540, "=1+1"); k.drawString(160, 540, "Price"); k.save()
+    c = TestClient(app)
+    post = lambda t, data=b.getvalue(): c.post(f"/api/v1/pdf/convert?target={t}", files={"file": ("a.pdf", data)}, headers=H)
+    assert post("docx").status_code == 401
+    c.post("/api/v1/auth/register", json=C, headers=H)
+    assert "Invoice" in "".join(p.text for p in Document(io.BytesIO(post("docx").content)).paragraphs)
+    cell = load_workbook(io.BytesIO(post("xlsx").content)).active["A1"]
+    assert (cell.value, cell.data_type) == ("=1+1", "s")
+    assert zipfile.ZipFile(io.BytesIO(post("png").content)).namelist() == ["page-1.png"]
+    assert post("jpg").status_code == post("pptx").status_code == 200
+    assert post("docx", pdf(100)).status_code == 422

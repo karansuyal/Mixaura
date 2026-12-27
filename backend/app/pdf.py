@@ -5,6 +5,8 @@ from pypdf import PdfReader, PdfWriter
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
+from typing import Literal
+from .convert import convert
 
 MAX_BYTES, MAX_PAGES, MAX_FILES = 50 * 1024 * 1024, 200, 20
 
@@ -122,5 +124,12 @@ def make_router(current):
             for n, start in enumerate(range(0, len(pages), split), 1):
                 archive.writestr(f"part-{n}.pdf", build(sources, pages[start:start + split], o, start, len(pages)))
         return Response(z.getvalue(), media_type="application/zip")
+
+    @router.post("/convert")
+    def to_format(target: Literal["docx", "xlsx", "pptx", "png", "jpg"], file: UploadFile = File()):
+        if (file.size or 0) > MAX_BYTES: raise HTTPException(413, "The PDF is over 50 MB")
+        data = read(file)
+        if len(PdfReader(io.BytesIO(data)).pages) > MAX_PAGES: raise HTTPException(422, "Use a PDF of up to 200 pages")
+        return Response(convert(data, target), media_type="application/octet-stream")
 
     return router

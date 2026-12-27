@@ -75,7 +75,7 @@ export default function PdfStudio() {
 
   useEffect(() => setPreview(""), [current?.id, current?.turn, edit, at, zoom]);
 
-  async function exportPdf(subset: Page[], split = 0, look = false) {
+  async function exportPdf(subset: Page[], split = 0, look = false, target = "") {
     setBusy("Processing…"); setError(""); setDone("");
     const used = [...new Set(subset.map((p) => p.file).filter((f) => f >= 0))];
     const body = new FormData();
@@ -88,7 +88,11 @@ export default function PdfStudio() {
     body.append("edits", JSON.stringify({ marks, watermark: edit.watermark, header: edit.header, footer: edit.footer, numbers: edit.numbers && !look, sign: edit.image && signed >= 0 ? { page: signed, pos: edit.pos, image: edit.image } : null }));
     if (String(body.get("edits")).length > 900_000) { setError("The added images and drawings are too large. Remove one and try again."); setBusy(""); return; }
     try {
-      const res = await fetch(`${BASE}/api/v1/pdf/organize`, { method: "POST", credentials: "include", body });
+      let res = await fetch(`${BASE}/api/v1/pdf/organize`, { method: "POST", credentials: "include", body });
+      if (res.ok && target) {
+        const next = new FormData(); next.append("file", await res.blob(), "document.pdf");
+        res = await fetch(`${BASE}/api/v1/pdf/convert?target=${target}`, { method: "POST", credentials: "include", body: next });
+      }
       if (!res.ok) { const d = (await res.json().catch(() => null))?.detail; throw new Error(typeof d === "string" ? d : `Processing failed (${res.status}).`); }
       if (look) {
         const page = await (await getDocument({ data: await res.arrayBuffer() }).promise).getPage(1), viewport = page.getViewport({ scale: 1.2 });
@@ -96,7 +100,7 @@ export default function PdfStudio() {
         await page.render({ canvasContext: c.getContext("2d")!, viewport }).promise;
         setPreview(c.toDataURL()); setBusy(""); return;
       }
-      const name = split ? "mixaura-split.zip" : "mixaura.pdf";
+      const name = target ? `mixaura.${target}${target === "png" || target === "jpg" ? ".zip" : ""}` : split ? "mixaura-split.zip" : "mixaura.pdf";
       const url = URL.createObjectURL(await res.blob());
       Object.assign(document.createElement("a"), { href: url, download: name }).click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -150,8 +154,11 @@ export default function PdfStudio() {
           </ul>
           <div className="grid max-h-[70vh] min-h-80 overflow-auto rounded-[12px] bg-surface-2 p-3"><div className={`relative m-auto h-fit w-fit ${preview ? "hidden" : ""}`}><canvas ref={view} aria-label={`Page ${index + 1} preview`} className="block max-w-none shadow-xl" /><MarkLayer w={size.w} h={size.h} zoom={zoom} tool={tab === "Edit" ? tool : ""} marks={current.marks ?? []} draft={draft} onChange={(marks) => commit(pages.map((p) => p.id === current.id ? { ...p, marks } : p))} /></div>{preview && <img src={preview} alt={`Page ${index + 1} with your edits`} className="m-auto shadow-xl" style={{ width: `${zoom * 100}%`, maxWidth: "none" }} />}</div>
           <aside className="space-y-2">
-            <div className="flex gap-2">{["Organize", "Edit"].map((t) => <button key={t} aria-pressed={tab === t} className={`${btn} flex-1 ${tab === t ? "btn-grad text-white" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
-            {tab === "Edit" ? <div className="space-y-3">
+            <div className="flex gap-2">{["Organize", "Edit", "Convert"].map((t) => <button key={t} aria-pressed={tab === t} className={`${btn} flex-1 ${tab === t ? "btn-grad text-white" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+            {tab === "Convert" ? <div className="space-y-2">
+              {[["docx", "To Word", "Text only; layout isn’t kept"], ["xlsx", "To Excel", "Tables with visible borders"], ["pptx", "To PowerPoint", "Each page as a picture"], ["jpg", "To JPG", "ZIP, one image per page"], ["png", "To PNG", "ZIP, one image per page"]].map(([t, label, note]) =>
+                <button key={t} className={`${btn} !h-auto w-full flex-col !gap-0 py-2`} disabled={!!busy} onClick={() => void exportPdf(pages, 0, false, t)}>{label}<span className="text-xs font-normal text-muted">{note}</span></button>)}
+            </div> : tab === "Edit" ? <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">{["text", "image", "highlight", "draw", "rect", "ellipse", "line", "erase"].map((t) => <button key={t} aria-pressed={tool === t} className={`${btn} capitalize ${tool === t ? "btn-grad text-white" : ""}`} onClick={() => setTool(tool === t ? "" : t)}>{t === "rect" ? "Rectangle" : t}</button>)}</div>
               {tool === "text" && <label className="block text-sm">Type text, then tap the page<input maxLength={200} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="mt-1 w-full" /><span className="mt-2 block">Size {draft.size}</span><input type="range" min={8} max={72} value={draft.size} onChange={(e) => setDraft({ ...draft, size: +e.target.value })} className="w-full" /></label>}
               {tool === "image" && <label className="block text-sm">Choose an image, then drag a box<input type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 w-full" onChange={async (e) => {
