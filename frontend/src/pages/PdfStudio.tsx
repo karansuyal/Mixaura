@@ -5,22 +5,24 @@ import { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Copy, Download, FilePlus, Redo2, RotateCw, Scissors, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { BASE } from "../api";
 import MarkLayer, { type Mark } from "../components/MarkLayer";
-import PdfTools from "../components/PdfTools";
 import SignaturePad from "../components/SignaturePad";
 GlobalWorkerOptions.workerSrc = worker;
 
 type Page = { id: string; file: number; index: number; turn: number; thumb: string; marks?: Mark[] };
 const btn = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2 disabled:opacity-40";
 
-export default function PdfStudio() {
+const organize: Record<string, string[]> = { merge: ["Move up", "Move down"], reorder: ["Move up", "Move down"], rotate: ["Rotate"], delete: ["Delete"], duplicate: ["Duplicate"], insert: ["Blank page"] };
+const converts = ["docx", "xlsx", "pptx", "jpg", "png"];
+
+export default function PdfStudio({ focus }: { focus: string }) {
   const files = useRef<File[]>([]), docs = useRef<PDFDocumentProxy[]>([]), view = useRef<HTMLCanvasElement>(null), drag = useRef("");
   const [hist, setHist] = useState<Page[][]>([[]]), [at, setAt] = useState(0);
   const pages = hist[at];
   const [active, setActive] = useState(""), [picked, setPicked] = useState<string[]>([]);
   const [zoom, setZoom] = useState(1), [every, setEvery] = useState(1), [busy, setBusy] = useState(""), [error, setError] = useState(""), [done, setDone] = useState("");
-  const [tab, setTab] = useState("Organize"), [preview, setPreview] = useState("");
+  const [tab] = useState(converts.includes(focus) ? "Convert" : ["annotate", "watermark", "sign", "form"].includes(focus) ? "Edit" : "Organize"), [preview, setPreview] = useState("");
   const [edit, setEdit] = useState({ watermark: "", header: "", footer: "", numbers: false, pos: "br", image: "", page: "" });
-  const [tool, setTool] = useState(""), [size, setSize] = useState({ w: 595, h: 842 });
+  const [tool, setTool] = useState(focus === "form" ? "rect" : ""), [size, setSize] = useState({ w: 595, h: 842 });
   const [draft, setDraft] = useState({ color: "#e02424", size: 16, text: "", image: "" });
   const current = pages.find((p) => p.id === active) ?? pages[0];
   const targets = picked.length ? picked : current ? [current.id] : [];
@@ -137,7 +139,7 @@ export default function PdfStudio() {
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(Array.from(e.dataTransfer.files)); }}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        <h1 className="mr-auto font-bold">PDF Studio</h1>
+        <span className="mr-auto text-sm text-muted">{pages.length ? `${pages.length} page${pages.length === 1 ? "" : "s"}` : "No file yet"}</span>
         <label className={`${btn} cursor-pointer focus-within:outline-2`}><Upload className="size-4" />{pages.length ? "Add or insert" : "Upload"}{picker}</label>
         <button className={btn} aria-label="Undo" disabled={!at} onClick={() => setAt(at - 1)}><Undo2 className="size-4" /></button>
         <button className={btn} aria-label="Redo" disabled={at >= hist.length - 1} onClick={() => setAt(at + 1)}><Redo2 className="size-4" /></button>
@@ -166,12 +168,11 @@ export default function PdfStudio() {
           </ul>
           <div className="grid max-h-[70vh] min-h-80 overflow-auto rounded-[12px] bg-surface-2 p-3"><div className={`relative m-auto h-fit w-fit ${preview ? "hidden" : ""}`}><canvas ref={view} aria-label={`Page ${index + 1} preview`} className="block max-w-none shadow-xl" /><MarkLayer w={size.w} h={size.h} zoom={zoom} tool={tab === "Edit" ? tool : ""} marks={current.marks ?? []} draft={draft} onChange={(marks) => commit(pages.map((p) => p.id === current.id ? { ...p, marks } : p))} /></div>{preview && <img src={preview} alt={`Page ${index + 1} with your edits`} className="m-auto shadow-xl" style={{ width: `${zoom * 100}%`, maxWidth: "none" }} />}</div>
           <aside className="space-y-2">
-            <div className="flex gap-2">{["Organize", "Edit", "Convert"].map((t) => <button key={t} aria-pressed={tab === t} className={`${btn} flex-1 ${tab === t ? "btn-grad text-white" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
             {tab === "Convert" ? <div className="space-y-2">
-              {[["docx", "To Word", "Text only; layout isn’t kept"], ["xlsx", "To Excel", "Tables with visible borders"], ["pptx", "To PowerPoint", "Each page as a picture"], ["jpg", "To JPG", "ZIP, one image per page"], ["png", "To PNG", "ZIP, one image per page"], ["form", "Fillable form", "Rectangles become text fields"]].map(([t, label, note]) =>
+              {[["docx", "To Word", "Text only; layout isn’t kept"], ["xlsx", "To Excel", "Tables with visible borders"], ["pptx", "To PowerPoint", "Each page as a picture"], ["jpg", "To JPG", "ZIP, one image per page"], ["png", "To PNG", "ZIP, one image per page"], ["form", "Fillable form", "Rectangles become text fields"]].filter(([t]) => t === focus).map(([t, label, note]) =>
                 <button key={t} className={`${btn} !h-auto w-full flex-col !gap-0 py-2`} disabled={!!busy} onClick={() => void exportPdf(pages, 0, false, t)}>{label}<span className="text-xs font-normal text-muted">{note}</span></button>)}
             </div> : tab === "Edit" ? <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">{["text", "image", "highlight", "draw", "rect", "ellipse", "line", "erase"].map((t) => <button key={t} aria-pressed={tool === t} className={`${btn} capitalize ${tool === t ? "btn-grad text-white" : ""}`} onClick={() => setTool(tool === t ? "" : t)}>{t === "rect" ? "Rectangle" : t}</button>)}</div>
+              <div className="grid grid-cols-2 gap-2">{(focus === "annotate" ? ["text", "image", "highlight", "draw", "rect", "ellipse", "line", "erase"] : focus === "form" ? ["rect", "erase"] : []).map((t) => <button key={t} aria-pressed={tool === t} className={`${btn} capitalize ${tool === t ? "btn-grad text-white" : ""}`} onClick={() => setTool(tool === t ? "" : t)}>{t === "rect" ? "Rectangle" : t}</button>)}</div>
               {tool === "text" && <label className="block text-sm">Type text, then tap the page<input maxLength={200} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="mt-1 w-full" /><span className="mt-2 block">Size {draft.size}</span><input type="range" min={8} max={72} value={draft.size} onChange={(e) => setDraft({ ...draft, size: +e.target.value })} className="w-full" /></label>}
               {tool === "image" && <label className="block text-sm">Choose an image, then drag a box<input type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 w-full" onChange={async (e) => {
                 const file = e.target.files?.[0];
@@ -185,27 +186,29 @@ export default function PdfStudio() {
               }} /></label>}
               {tool && tool !== "erase" && tool !== "image" && <label className="flex items-center gap-2 text-sm">Colour<input type="color" value={draft.color} onChange={(e) => setDraft({ ...draft, color: e.target.value })} /></label>}
               {tool === "erase" && <p className="text-sm text-muted">Tap an added item to remove it.</p>}
-              {(["watermark", "header", "footer"] as const).map((k) => <label key={k} className="block text-sm font-medium capitalize">{k}<input maxLength={100} value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className="mt-1 w-full" /></label>)}
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.numbers} onChange={(e) => setEdit({ ...edit, numbers: e.target.checked })} />Page numbers</label>
-              <SignaturePad value={edit.image} onChange={(image) => setEdit({ ...edit, image, page: current.id })} />
+              {focus === "watermark" && <>{(["watermark", "header", "footer"] as const).map((k) => <label key={k} className="block text-sm font-medium capitalize">{k}<input maxLength={100} value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className="mt-1 w-full" /></label>)}
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.numbers} onChange={(e) => setEdit({ ...edit, numbers: e.target.checked })} />Page numbers</label></>}
+              {focus === "sign" && <SignaturePad value={edit.image} onChange={(image) => setEdit({ ...edit, image, page: current.id })} />}
+              {focus === "form" && <><p className="text-sm text-muted">Drag a rectangle where each field should go.</p><button className={`${btn} btn-grad w-full text-white`} disabled={!!busy} onClick={() => void exportPdf(pages, 0, false, "form")}>Download fillable form</button></>}
               {edit.image && <label className="block text-sm">Signature position on page {pages.findIndex((p) => p.id === edit.page) + 1 || "(deleted)"}<select value={edit.pos} onChange={(e) => setEdit({ ...edit, pos: e.target.value })} className="mt-1 w-full"><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="br">Bottom right</option></select></label>}
               <button className={`${btn} w-full`} disabled={!!busy} onClick={() => void exportPdf([current], 0, true)}>Preview this page</button>
               <p className="text-xs text-muted">Edits are added when you export, extract or split. English text only for now.</p>
             </div> : <>
             <p className="text-sm text-muted">{selected.length} page{selected.length === 1 ? "" : "s"} selected</p>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-              {tools.map(([label, Icon, run]) => <button key={label} className={btn} disabled={!!busy || (label !== "Delete" && label !== "Rotate" && pages.length >= 200 && label !== "Move up" && label !== "Move down")} onClick={run}><Icon className="size-4" />{label}</button>)}
-              <button className={btn} disabled={!!busy || !selected.length} onClick={() => void exportPdf(selected)}><Scissors className="size-4" />Extract selected</button>
+              {tools.filter(([label]) => organize[focus]?.includes(label)).map(([label, Icon, run]) => <button key={label} className={btn} disabled={!!busy || (label !== "Delete" && label !== "Rotate" && pages.length >= 200 && label !== "Move up" && label !== "Move down")} onClick={run}><Icon className="size-4" />{label}</button>)}
+              {focus === "extract" && <button className={btn} disabled={!!busy || !selected.length} onClick={() => void exportPdf(selected)}><Scissors className="size-4" />Extract selected</button>}
             </div>
+            {focus === "split" && <>
             <label className="block pt-2 text-sm font-medium">Split every
               <input type="number" min={1} max={pages.length} value={every} onChange={(e) => setEvery(Math.max(1, Math.floor(+e.target.value) || 1))} className="mx-2 w-16" />pages
             </label>
             <button className={`${btn} w-full`} disabled={!!busy || pages.length < 2} onClick={() => void exportPdf(pages, every)}>Split into ZIP</button>
             </>}
+            </>}
           </aside>
         </div>
       )}
-      <PdfTools />
     </div>
   );
 }

@@ -15,7 +15,7 @@ const ImageStudio = lazy(() => import("./pages/ImageStudio"));
 import DesignStudio from "./pages/DesignStudio";
 const Landing = lazy(() => import("./pages/Landing"));
 const ProductStudio = lazy(() => import("./pages/ProductStudio"));
-const PdfStudio = lazy(() => import("./pages/PdfStudio"));
+const PdfHub = lazy(() => import("./pages/PdfHub"));
 
 function Gate({ guest = false, children }: { guest?: boolean; children: ReactNode }) {
   const { user, loading, error, refresh } = useAuth();
@@ -43,7 +43,7 @@ createRoot(document.getElementById("root")!).render(
       <Route index element={<Overview />} />
       <Route path="studio/image" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ImageStudio /></Suspense></div>} />
       <Route path="studio/design" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><DesignStudio /></Suspense></div>} />
-      <Route path="studio/pdf" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><PdfStudio /></Suspense></div>} />
+      <Route path="studio/pdf" element={<Suspense fallback={<p role="status">Loading editor…</p>}><PdfHub /></Suspense>} />
       <Route path="studio/product" element={<div className="studio"><Suspense fallback={<p role="status">Loading editor…</p>}><ProductStudio /></Suspense></div>} />
       <Route path="studio/:id" element={<Studio />} />
       <Route path="*" element={<Studio />} />
