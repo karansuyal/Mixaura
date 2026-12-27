@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bottle, Festival, Lake } from "./Scenes";
+import { Bottle, Lake } from "./Scenes";
 
 // Drawn previews of each studio. Sizes use cqw so they scale with the card.
 const Window = ({ title, action, children }: { title: string; action: string; children: ReactNode }) => (
@@ -80,19 +80,34 @@ function PdfMock() {
   );
 }
 
+const Opening = () => (
+  <svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+    <rect width="1000" height="640" fill="#ffb327" />
+    <circle cx="90" cy="600" r="230" fill="#e8316f" /><circle cx="930" cy="40" r="210" fill="#0b7a75" />
+    {Array.from({ length: 40 }, (_, i) => <rect key={i} x={(i * 137) % 1000} y={(i * 89) % 640} width="22" height="9" rx="3" fill={["#e8316f", "#6a52e8", "#ffffff"][i % 3]} transform={`rotate(${i * 47} ${(i * 137) % 1000} ${(i * 89) % 640})`} />)}
+    <g textAnchor="middle" fontWeight="800" fontFamily="Bricolage Grotesque, sans-serif" fill="#2a0f4a">
+      <text x="500" y="160" fontSize="44">Anand Sweets &amp; Bakery</text>
+      <text x="500" y="300" fontSize="100" textLength="640" lengthAdjust="spacingAndGlyphs">Grand Opening</text>
+      <text x="500" y="535" fontSize="40">Sunday, 10 am onwards</text>
+    </g>
+    <rect x="290" y="370" width="420" height="88" rx="44" fill="#2a0f4a" />
+    <text x="500" y="428" textAnchor="middle" fontSize="42" fontWeight="800" fill="#fff">Free sweets for all</text>
+  </svg>
+);
+
 function DesignMock() {
   return (
-    <Window title="Diwali offer" action="Export PNG">
+    <Window title="Grand opening" action="Export PNG">
       <div className="flex size-full">
         <div className="relative min-w-0 flex-1 p-[3cqw]">
-          <div className="size-full overflow-hidden rounded-[1.5cqw]"><Festival p="m4" /></div>
+          <div className="size-full overflow-hidden rounded-[1.5cqw]"><Opening /></div>
           <div className="lp-pick absolute top-[31%] right-[12%] left-[12%] h-[20%] border-[0.4cqw] border-[#3ee0ac]">
             {["-top-[1cqw] -left-[1cqw]", "-top-[1cqw] -right-[1cqw]", "-bottom-[1cqw] -left-[1cqw]", "-right-[1cqw] -bottom-[1cqw]"].map((c) => <i key={c} className={`absolute size-[2cqw] rounded-full bg-[#3ee0ac] ${c}`} />)}
           </div>
         </div>
         <Panel>
           Layers
-          {["Heading", "Offer text", "Diyas", "Fireworks", "Background"].map((t, i) => <span key={t} className={`rounded-[1cqw] px-[2cqw] py-[1.3cqw] ${i ? "bg-white/10" : "bg-[#0b7a75]"}`}>{t}</span>)}
+          {["Heading", "Offer text", "Date", "Confetti", "Background"].map((t, i) => <span key={t} className={`rounded-[1cqw] px-[2cqw] py-[1.3cqw] ${i ? "bg-white/10" : "bg-[#0b7a75]"}`}>{t}</span>)}
           <div className="mt-auto flex justify-between">{["#ffb327", "#e8316f", "#3ee0ac", "#ffffff"].map((c) => <i key={c} className="size-[4cqw] rounded-full" style={{ background: c }} />)}</div>
         </Panel>
       </div>

@@ -31,3 +31,5 @@ html{scroll-behavior:smooth}
 @keyframes lp-sign{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
 .lp-pick{animation:lp-pick 4s ease-in-out infinite alternate}
 @keyframes lp-pick{to{translate:0 1.2cqw}}
+.lp-slide{animation:lp-slidein .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes lp-slidein{from{translate:12% 0;opacity:0}}
