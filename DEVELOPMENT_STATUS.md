@@ -68,4 +68,11 @@ Remaining: payments, subscriptions, admin user management and audit logs, AI pro
 ## PDF Studio Phase 1: Organize (27 Dec 2026)
 Merge, split, extract, delete, reorder, rotate, duplicate, insert. POST /api/v1/pdf/organize (pypdf), sign-in required, no credits charged, files not stored.
 Limits: 20 files, 50 MB, 200 pages. Encrypted PDFs are refused. Bookmarks are not kept.
-Remaining phases: edit, convert, OCR and security, AI assistant, optimize, batch and forms.
+Remaining phases: more editing (text, images, highlight, draw, shapes), convert, OCR and security, AI assistant, optimize, batch and forms.
+
+## PDF Studio Phase 2a (27 Dec 2026)
+Watermark, header, footer, page numbers, drawn signature (visual only, not a certificate signature), one-page preview.
+
+## PDF Studio Phase 2b (27 Dec 2026)
+Place text, image, highlight, freehand draw, rectangle, ellipse and line; erase; undo/redo.
+Remaining in Phase 2: editing text already in the PDF; moving or resizing placed items.

@@ -22,3 +22,24 @@ def test_organize():
     assert z.namelist() == ["part-1.pdf", "part-2.pdf"]
     assert post([[0, 9, 0]]).status_code == 422
     assert post([[0, 0, 0]], [("files", ("x.pdf", b"nope"))]).status_code == 415
+
+def test_edits():
+    c = TestClient(app)
+    c.post("/api/v1/auth/register", json=C, headers=H)
+    post = lambda edits: c.post("/api/v1/pdf/organize", files=[("files", ("a.pdf", pdf(300, 300)))],
+                                data={"plan": "[[0,0,90],[0,1,0]]", "edits": json.dumps(edits)}, headers=H)
+    r = post({"watermark": "DRAFT", "header": "Top", "numbers": True})
+    text = PdfReader(io.BytesIO(r.content)).pages[1].extract_text()
+    assert all(s in text for s in ("DRAFT", "Top", "2 / 2"))
+    assert post({"watermark": "नमस्ते"}).status_code == 422
+    assert post({"sign": {"page": 0, "pos": "br", "image": "data:image/png;base64,AAAA"}}).status_code == 422
+
+def test_marks():
+    c = TestClient(app)
+    c.post("/api/v1/auth/register", json=C, headers=H)
+    post = lambda m: c.post("/api/v1/pdf/organize", files=[("files", ("a.pdf", pdf(300)))],
+                            data={"plan": "[[0,0,0]]", "edits": json.dumps({"marks": {"0": m}})}, headers=H)
+    base = {"color": "#ff0000", "size": 14, "points": [[0.1, 0.2], [0.6, 0.7]]}
+    r = post([{**base, "type": t, "text": "Hello"} for t in ("highlight", "rect", "ellipse", "line", "draw", "text")])
+    assert "Hello" in PdfReader(io.BytesIO(r.content)).pages[0].extract_text()
+    assert post([{**base, "type": "rect", "color": "red"}]).status_code == 422
