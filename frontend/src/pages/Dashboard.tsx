@@ -4,7 +4,8 @@ import { ArrowRight, Coins, Crown, FolderOpen, Gem, LayoutGrid, LayoutTemplate, 
 import { ThemeToggle, Logo } from "../components/ui";
 import Palette from "../components/Palette";
 import RecentProjects from "../components/RecentProjects";
-import LaptopArt from "../components/LaptopArt";
+import { mockups } from "../components/landing/Mockups";
+import "../components/landing/landing.css";
 import { useAuth } from "../lib/auth";
 import { studios } from "../lib/studios";
 
@@ -60,44 +61,64 @@ export function Shell() {
 }
 
 const heading = (text: string, to?: string) => (
-  <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">{text}</h2>{to && <Link to={to} className="flex items-center gap-1 text-sm font-semibold text-link">View all<ArrowRight className="size-4" /></Link>}</div>
+  <div className="mb-4 flex items-center justify-between"><h2 className="text-2xl font-extrabold">{text}</h2>{to && <Link to={to} className="flex items-center gap-1 text-sm font-semibold text-link">View all<ArrowRight className="size-4" /></Link>}</div>
 );
+
+const actions = [["Edit a photo", "/studio/image"], ["Work on a PDF", "/studio/pdf"], ["Make a poster", "/studio/design"]];
+const looks: Record<string, string> = { image: "#6a52e8", product: "#ffb327", pdf: "#e8316f", design: "#0b7a75" };
+const templates = [["New Year", "#2b1d8f"], ["Diwali", "#8d1f5c"], ["Holi", "#e8316f"], ["Republic Day", "#c2570c"], ["Offer", "#6a52e8"], ["Restaurant", "#0b6b4f"]];
 
 export function Overview() {
   const { user } = useAuth();
   const [count, setCount] = useState<number | null>(null);
   const pct = ((count ?? 0) / 20) * 100;
   const name = user!.email.split("@")[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
-    <div className="space-y-7">
-      <section className="relative min-h-44 border-b border-border pb-6">
-        <LaptopArt className="pointer-events-none absolute right-0 top-0 hidden h-44 lg:block" />
-        <h1 className="break-words text-2xl font-bold sm:text-3xl">Welcome back, <span className="capitalize">{name}</span>! <span aria-hidden="true">👋</span></h1>
-        <p className="mt-2 text-muted">Create something amazing today with Mixaura.</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link to="/credits" className="card flex min-w-48 flex-1 items-center gap-4 p-4 sm:flex-none"><span className="btn-grad grid size-12 place-items-center rounded-full text-white"><Gem className="size-6" /></span><span><span className="block text-xs text-muted">Available Credits</span><span className="text-2xl font-bold">{user!.credits}</span></span></Link>
-          <Link to="/pricing" className="card flex min-w-48 flex-1 items-center gap-4 p-4 sm:flex-none"><span className="grid size-12 place-items-center rounded-full bg-surface-2 text-amber-400"><Crown className="size-6" /></span><span><span className="block text-xs text-muted">Current Plan</span><span className="block font-bold">Free Plan</span><span className="text-xs font-semibold text-link">Upgrade</span></span></Link>
+    <div className="space-y-12">
+      <section className="overflow-hidden rounded-[2rem] bg-[#6a52e8] text-white">
+        <div aria-hidden className="lp-awning !h-8" />
+        <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_17rem] lg:items-end">
+          <div>
+            <h1 className="break-words text-3xl font-extrabold sm:text-5xl">{greeting}, <span className="capitalize">{name}</span></h1>
+            <p className="mt-2 text-lg">What are you making today?</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {actions.map(([label, to], i) => <Link key={to} to={to} className={`flex h-12 items-center rounded-xl px-5 text-sm font-bold transition hover:-translate-y-0.5 ${i ? "border-2 border-white" : "bg-white text-[#2a0f4a]"}`}>{label}</Link>)}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-[#140d33] p-5">
+            <Link to="/credits" className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm"><Gem className="size-4 text-[#ffb327]" />Available credits</span><span className="text-3xl font-extrabold">{user!.credits}</span></Link>
+            <div className="mt-4 flex justify-between text-sm"><span>Projects saved</span><span>{count ?? "–"} of 20</span></div>
+            <div role="progressbar" aria-label="Project storage" aria-valuenow={count ?? 0} aria-valuemin={0} aria-valuemax={20} className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#3ee0ac] transition-all duration-700" style={{ width: `${pct}%` }} /></div>
+            <Link to="/pricing" className="mt-4 flex items-center gap-2 text-sm font-semibold"><Crown className="size-4 text-[#ffb327]" />Free plan. See plans</Link>
+          </div>
         </div>
       </section>
-      <div className="grid gap-5 xl:grid-cols-[1fr_14rem]">
-        <section>
-          {heading("Quick Access")}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {studios.map(({ id, name, about, icon: Icon, color }) => (
-              <Link key={id} to={`/studio/${id}`} className="card p-4 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-xl text-white" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 55%, #160f5c))` }}><Icon className="size-6" /></span>
-                <h3 className="mt-3 text-sm font-bold">{name}</h3><p className="mt-1 text-xs text-muted">{about}</p>
+      <section>
+        {heading("Your studios")}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {studios.map(({ id, name, about }) => {
+            const Mock = mockups[id];
+            return (
+              <Link key={id} to={`/studio/${id}`} className={`group rounded-3xl p-4 transition duration-300 hover:-translate-y-1 hover:shadow-2xl ${id === "product" ? "text-[#2a0f4a]" : "text-white"}`} style={{ background: looks[id] }}>
+                <div aria-hidden className="@container aspect-[16/10] overflow-hidden rounded-2xl"><Mock /></div>
+                <div className="mt-4 flex items-end justify-between gap-3 px-1">
+                  <div><h3 className="text-xl font-extrabold">{name}</h3><p className="text-sm font-medium">{about}</p></div>
+                  <ArrowRight className="size-6 shrink-0 transition-transform group-hover:translate-x-1" />
+                </div>
               </Link>
-            ))}
-          </div>
-        </section>
-        <section className="card p-4 text-center">
-          <h2 className="text-left text-sm font-bold">Your Usage</h2>
-          <div role="img" aria-label={`${count ?? 0} of 20 projects used`} className="mx-auto mt-3 grid size-24 place-items-center rounded-full" style={{ background: `conic-gradient(var(--success) ${pct}%, var(--surface-2) 0)` }}><span className="grid size-[4.5rem] place-items-center rounded-full bg-surface text-lg font-bold">{Math.round(pct)}%</span></div>
-          <p className="mt-3 text-xs text-muted">Project storage<br />{count ?? "–"} of 20 used</p>
-        </section>
-      </div>
-      <section>{heading("Recent Projects", "/projects")}<RecentProjects onCount={setCount} /></section>
+            );
+          })}
+        </div>
+      </section>
+      <section>
+        {heading("Start from a template", "/templates")}
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {templates.map(([t, bg]) => <Link key={t} to={`/studio/design?t=${encodeURIComponent(t)}`} className="flex aspect-[4/5] w-32 shrink-0 items-end rounded-2xl p-3 text-lg font-extrabold leading-tight text-white transition hover:-translate-y-1 lg:w-auto lg:flex-1" style={{ background: bg }}>{t}</Link>)}
+        </div>
+      </section>
+      <section>{heading("Recent projects", "/projects")}<RecentProjects onCount={setCount} /></section>
     </div>
   );
 }

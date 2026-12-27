@@ -3,7 +3,7 @@
 --brand:#7962f5;--action:#6a50ee;--on-action:#fff;--success:#0f7a4a;--error:#c23a3a;--link:#5a3fe0;
 --font:"Plus Jakarta Sans",system-ui,sans-serif;--r-sm:6px;--r-md:8px;--r-lg:12px;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;color-scheme:light}
-:root[data-theme="dark"]{--bg:#0b0a2a;--surface:#121140;--surface-2:#1c1a55;--border:#2b2970;--text:#f7f7fc;--muted:#a4a5b8;
+:root[data-theme="dark"]{--bg:#140d33;--surface:#1b1342;--surface-2:#271d5c;--border:#3c3078;--text:#f7f7fc;--muted:#a4a5b8;
 --brand:#a99aff;--link:#a99aff;--success:#2fbf7f;--error:#ff7a7a;color-scheme:dark}
 @theme inline{--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-2:var(--surface-2);--color-border:var(--border);
 --color-text:var(--text);--color-muted:var(--muted);--color-action:var(--action);--color-link:var(--link);--color-error:var(--error);--font-sans:var(--font)}
@@ -12,6 +12,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--link);outline-offse
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .grid-bg{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px}
 @layer base{
+h1,h2{font-family:"Bricolage Grotesque",var(--font)}
 h1,h2,h3{letter-spacing:-.022em;text-wrap:balance}
 input:not([type=range],[type=color],[type=checkbox],[type=radio],[type=file]),select,textarea{border:1px solid var(--border);border-radius:var(--r-md);background-color:var(--surface);min-height:2.5rem;padding:.4rem .7rem}
 input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--action)}
