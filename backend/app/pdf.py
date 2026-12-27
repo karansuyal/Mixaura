@@ -7,6 +7,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 from typing import Literal
 from .convert import convert
+from .tools import process
 
 MAX_BYTES, MAX_PAGES, MAX_FILES = 50 * 1024 * 1024, 200, 20
 
@@ -131,5 +132,17 @@ def make_router(current):
         data = read(file)
         if len(PdfReader(io.BytesIO(data)).pages) > MAX_PAGES: raise HTTPException(422, "Use a PDF of up to 200 pages")
         return Response(convert(data, target), media_type="application/octet-stream")
+
+    @router.post("/tool/{name}")
+    def tool(name: Literal["protect", "unlock", "redact", "clean", "text", "compress", "flatten", "repair", "compare"],
+             files: list[UploadFile] = File(), secret: str = Form("", max_length=100)):
+        if len(files) > MAX_FILES or sum(f.size or 0 for f in files) > MAX_BYTES:
+            raise HTTPException(413, "Use up to 20 files and 50 MB in total")
+        loaded = [(f.filename or "file.pdf", f.file.read()) for f in files]
+        if any(not d.startswith(b"%PDF-") for _, d in loaded): raise HTTPException(415, "Choose PDF files only")
+        try: ext, out = process(name, loaded, secret)
+        except HTTPException: raise
+        except Exception: raise HTTPException(422, "This PDF couldn't be processed")
+        return Response(out, media_type={"pdf": "application/pdf", "txt": "text/plain", "zip": "application/zip"}[ext])
 
     return router

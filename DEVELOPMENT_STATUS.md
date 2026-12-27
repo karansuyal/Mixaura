@@ -80,3 +80,7 @@ Remaining in Phase 2: editing text already in the PDF; moving or resizing placed
 ## PDF Studio Phase 3 (27 Dec 2026)
 PDF to Word (text), Excel (bordered tables), PowerPoint (page pictures), JPG, PNG. Images to PDF via upload.
 Not done: Word/Excel/PowerPoint to PDF (needs LibreOffice in a Docker deploy), layout-preserving Word, OCR.
+
+## PDF Studio Phases 4, 6, 7 (27 Dec 2026)
+Password add/remove, redaction (rasterised), metadata removal, text extraction, on-device OCR, compress, flatten, repair, text compare, batch, fillable text fields.
+Not done: AI assistant (needs a paid API key and cost approval), Office to PDF (needs LibreOffice), editing existing PDF text.

@@ -61,3 +61,24 @@ def test_convert():
     assert zipfile.ZipFile(io.BytesIO(post("png").content)).namelist() == ["page-1.png"]
     assert post("jpg").status_code == post("pptx").status_code == 200
     assert post("docx", pdf(100)).status_code == 422
+
+def test_tools():
+    from reportlab.pdfgen.canvas import Canvas
+    b = io.BytesIO(); k = Canvas(b); k.setFont("Helvetica", 24); k.drawString(60, 700, "Secret 1234"); k.save()
+    doc = b.getvalue()
+    c = TestClient(app)
+    c.post("/api/v1/auth/register", json=C, headers=H)
+    post = lambda name, data=doc, secret="", n=1: c.post(f"/api/v1/pdf/tool/{name}", data={"secret": secret}, headers=H,
+                                                         files=[("files", ("a.pdf", data))] * n)
+    locked = post("protect", secret="letmein1").content
+    assert PdfReader(io.BytesIO(locked)).is_encrypted
+    assert post("unlock", locked, "wrong-pass").status_code == 422
+    assert "Secret" in PdfReader(io.BytesIO(post("unlock", locked, "letmein1").content)).pages[0].extract_text()
+    gone = PdfReader(io.BytesIO(post("redact", secret="1234").content))
+    assert gone.pages[0].extract_text() == ""
+    im = gone.pages[0].images[0].image.convert("L")
+    assert min(im.getdata()) < 20
+    assert post("redact", secret="absent").status_code == 422
+    for name in ("text", "clean", "flatten", "repair"): assert post(name).status_code == 200, name
+    assert "No differences" in post("compare", n=2).text
+    assert zipfile.ZipFile(io.BytesIO(post("clean", n=2).content)).namelist() == ["1-clean.pdf", "2-clean.pdf"]

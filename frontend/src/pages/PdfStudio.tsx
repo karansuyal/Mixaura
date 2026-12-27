@@ -5,6 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Copy, Download, FilePlus, Redo2, RotateCw, Scissors, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { BASE } from "../api";
 import MarkLayer, { type Mark } from "../components/MarkLayer";
+import PdfTools from "../components/PdfTools";
 import SignaturePad from "../components/SignaturePad";
 GlobalWorkerOptions.workerSrc = worker;
 
@@ -84,12 +85,23 @@ export default function PdfStudio() {
     body.append("split", String(split));
     const signed = subset.findIndex((p) => p.id === edit.page);
     // A preview sends one page, so page numbers are only shown on the downloaded file.
-    const marks = Object.fromEntries(subset.flatMap((p, i) => p.marks?.length ? [[i, p.marks]] : []));
+    const marks = Object.fromEntries(subset.flatMap((p, i) => p.marks?.length ? [[i, p.marks.filter((m) => target !== "form" || m.type !== "rect")]] : []));
     body.append("edits", JSON.stringify({ marks, watermark: edit.watermark, header: edit.header, footer: edit.footer, numbers: edit.numbers && !look, sign: edit.image && signed >= 0 ? { page: signed, pos: edit.pos, image: edit.image } : null }));
     if (String(body.get("edits")).length > 900_000) { setError("The added images and drawings are too large. Remove one and try again."); setBusy(""); return; }
     try {
       let res = await fetch(`${BASE}/api/v1/pdf/organize`, { method: "POST", credentials: "include", body });
-      if (res.ok && target) {
+      if (res.ok && target === "form") {
+        const doc = await PDFDocument.load(await res.arrayBuffer()), form = doc.getForm();
+        let n = 0;
+        subset.forEach((p, i) => p.marks?.filter((m) => m.type === "rect").forEach((m) => {
+          const page = doc.getPage(i);
+          if (page.getRotation().angle) throw new Error("Fillable fields don’t work on rotated pages yet.");
+          const box = page.getCropBox(), [[ax, ay], [bx, by]] = m.points;
+          form.createTextField(`field${++n}`).addToPage(page, { x: box.x + Math.min(ax, bx) * box.width, y: box.y + (1 - Math.max(ay, by)) * box.height, width: Math.abs(ax - bx) * box.width, height: Math.abs(ay - by) * box.height });
+        }));
+        if (!n) throw new Error("Draw a rectangle in the Edit tab where each field should go.");
+        res = new Response(new Uint8Array(await doc.save()));
+      } else if (res.ok && target) {
         const next = new FormData(); next.append("file", await res.blob(), "document.pdf");
         res = await fetch(`${BASE}/api/v1/pdf/convert?target=${target}`, { method: "POST", credentials: "include", body: next });
       }
@@ -100,7 +112,7 @@ export default function PdfStudio() {
         await page.render({ canvasContext: c.getContext("2d")!, viewport }).promise;
         setPreview(c.toDataURL()); setBusy(""); return;
       }
-      const name = target ? `mixaura.${target}${target === "png" || target === "jpg" ? ".zip" : ""}` : split ? "mixaura-split.zip" : "mixaura.pdf";
+      const name = target === "form" ? "mixaura-form.pdf" : target ? `mixaura.${target}${target === "png" || target === "jpg" ? ".zip" : ""}` : split ? "mixaura-split.zip" : "mixaura.pdf";
       const url = URL.createObjectURL(await res.blob());
       Object.assign(document.createElement("a"), { href: url, download: name }).click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -156,7 +168,7 @@ export default function PdfStudio() {
           <aside className="space-y-2">
             <div className="flex gap-2">{["Organize", "Edit", "Convert"].map((t) => <button key={t} aria-pressed={tab === t} className={`${btn} flex-1 ${tab === t ? "btn-grad text-white" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
             {tab === "Convert" ? <div className="space-y-2">
-              {[["docx", "To Word", "Text only; layout isn’t kept"], ["xlsx", "To Excel", "Tables with visible borders"], ["pptx", "To PowerPoint", "Each page as a picture"], ["jpg", "To JPG", "ZIP, one image per page"], ["png", "To PNG", "ZIP, one image per page"]].map(([t, label, note]) =>
+              {[["docx", "To Word", "Text only; layout isn’t kept"], ["xlsx", "To Excel", "Tables with visible borders"], ["pptx", "To PowerPoint", "Each page as a picture"], ["jpg", "To JPG", "ZIP, one image per page"], ["png", "To PNG", "ZIP, one image per page"], ["form", "Fillable form", "Rectangles become text fields"]].map(([t, label, note]) =>
                 <button key={t} className={`${btn} !h-auto w-full flex-col !gap-0 py-2`} disabled={!!busy} onClick={() => void exportPdf(pages, 0, false, t)}>{label}<span className="text-xs font-normal text-muted">{note}</span></button>)}
             </div> : tab === "Edit" ? <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">{["text", "image", "highlight", "draw", "rect", "ellipse", "line", "erase"].map((t) => <button key={t} aria-pressed={tool === t} className={`${btn} capitalize ${tool === t ? "btn-grad text-white" : ""}`} onClick={() => setTool(tool === t ? "" : t)}>{t === "rect" ? "Rectangle" : t}</button>)}</div>
@@ -193,6 +205,7 @@ export default function PdfStudio() {
           </aside>
         </div>
       )}
+      <PdfTools />
     </div>
   );
 }
