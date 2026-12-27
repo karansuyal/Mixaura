@@ -87,3 +87,9 @@ Not done: AI assistant (needs a paid API key and cost approval), Office to PDF (
 
 ## Image Studio sections (27 Dec 2026)
 Card home with a separate section per existing tool, plus the all-in-one editor. No new processing features.
+
+## Design Studio Milestone 1 (27 Dec 2026)
+Layered canvas editor: text, shapes, images; drag, resize, rotate, centre snap, grid, zoom; layer order, hide, lock, duplicate; undo/redo; shortcuts; PNG/JPG/WebP export; autosave (local draft, then the saved project). Editable data is stored after the image bytes in the project file; no backend or DB change.
+Verified: type check, build, 4 model tests (`node --experimental-strip-types --test tests/design.test.ts` in frontend). Not verified: in-browser interaction.
+Known limits: one undo step per keystroke; projects saved before this open as flat images only; 10 MB and 20-project limits apply.
+Not built: multi-select, group, crop, multiple pages, SVG/PDF export, transparent background, template library, typography, elements library, brand kit, AI tools.
