@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// Production uses same-origin paths: vercel.json proxies /api to the backend, so the session cookie is first-party.
+export const BASE = import.meta.env.DEV ? (import.meta.env.VITE_API_URL ?? "http://localhost:8000") : "";
 
 export async function api<T>(path: string, body?: unknown, method = body ? "POST" : "GET"): Promise<T> {
   const res = await fetch(BASE + path, {

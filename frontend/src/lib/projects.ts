@@ -1,6 +1,5 @@
-import { api } from "../api";
+import { api, BASE } from "../api";
 
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export type Project = { id: number; name: string; updated_at: string };
 export const listProjects = () => api<Project[]>("/api/v1/projects");
 export const deleteProject = (id: number) => api(`/api/v1/projects/${id}`, undefined, "DELETE");

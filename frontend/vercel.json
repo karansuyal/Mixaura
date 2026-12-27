@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://mixaura-p5ro.onrender.com/api/:path*" },
+    { "source": "/health", "destination": "https://mixaura-p5ro.onrender.com/health" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

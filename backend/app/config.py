@@ -12,6 +12,10 @@ if (ROOT / ".env").exists():
 
 PRODUCTION = os.getenv("APP_ENV", "development") == "production"
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{(ROOT / 'mixaura.db').as_posix()}"
+# Hosts such as Render give postgres:// or postgresql://; the installed driver is psycopg 3.
+for prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(prefix):]
 ORIGIN = os.getenv("APP_ORIGIN", "http://localhost:5173").rstrip("/")
 SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
 TRIAL = int(os.getenv("TRIAL_CREDITS", "20"))
