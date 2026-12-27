@@ -15,7 +15,7 @@ function decorate(c: CanvasRenderingContext2D, t: Template, w: number, h: number
   const dot = (x: number, y: number, r: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
   c.save(); c.lineCap = "round";
   if (t.deco === "fireworks") {
-    [[0.18, 0.18, 170], [0.82, 0.14, 130], [0.75, 0.8, 90]].forEach(([x, y, r], i) => {
+    [[0.18, 0.18, 170], [0.82, 0.14, 130], [0.9, 0.92, 80]].forEach(([x, y, r], i) => {
       c.strokeStyle = [t.accent, "#ff7ab6", "#7ee8fa"][i]; c.lineWidth = 5 * u;
       for (let k = 0; k < 18; k++) {
         const a = (k / 18) * Math.PI * 2, far = r * u * (k % 2 ? 0.75 : 1);

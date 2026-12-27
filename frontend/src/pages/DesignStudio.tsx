@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Circle, Eye, EyeOff, FolderOpen, Frame, Grid3x3, Hexagon, LayoutTemplate, Lock, Minus, Plus, Redo2, Shapes, SlidersHorizontal, Square, Star, Triangle, Type, Undo2, Unlock, Upload } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { Button } from "../components/ui";
 import { imageUrl, listProjects, saveProject, type Project } from "../lib/projects";
@@ -16,6 +17,15 @@ export function Thumb({ t }: { t: Template }) {
 
 const sizes = [["Instagram post", 1080, 1080], ["Story", 1080, 1920], ["YouTube thumbnail", 1280, 720], ["Facebook post", 1200, 630], ["LinkedIn post", 1200, 627], ["Presentation", 1920, 1080], ["A4 poster 150dpi", 1240, 1754], ["Business card", 1050, 600], ["Website banner", 1920, 600]] as const;
 const btn = "rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm disabled:opacity-40";
+function DocThumb({ d }: { d: Doc }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { void document.fonts.ready.then(() => ref.current && render(ref.current, d, 240 / Math.max(d.w, d.h))); }, [d]);
+  return <canvas ref={ref} className="max-h-28 max-w-full rounded-md shadow" />;
+}
+const layouts = [...templates.map((t) => ({ name: t.name, category: "Festive", doc: fromTemplate(t) })), ...presets.map((p) => ({ name: p[0], category: p[1], doc: fromPreset(p) }))];
+const tabs = [["Templates", LayoutTemplate], ["Elements", Shapes], ["Text", Type], ["Uploads", Upload], ["Projects", FolderOpen], ["Canvas", Frame]] as const;
+const shapes = [["rect", Square], ["ellipse", Circle], ["triangle", Triangle], ["line", Minus], ["star", Star], ["hexagon", Hexagon], ["arrow", ArrowRight]] as const;
+const tile = "rounded-xl border border-border bg-surface-2 p-3 hover:border-link";
 type Drag = { mode: "move" | "size" | "turn"; el: El; x: number; y: number; before: Doc; moved: boolean };
 
 export default function DesignStudio() {
@@ -42,6 +52,8 @@ export default function DesignStudio() {
   const [pageIndex, setPage] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState(() => (window.innerWidth >= 1024 ? "Templates" : ""));
+  const [inspect, setInspect] = useState(false);
   const pages = doc.pages ?? 1, page = Math.min(pageIndex, pages - 1);
   const pageEls = doc.els.filter((e) => (e.p ?? 0) === page);
   const el = pageEls.find((e) => e.id === sel);
@@ -205,35 +217,47 @@ export default function DesignStudio() {
   );
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-bold">Design Studio</h1>
-        <input aria-label="Design name" maxLength={100} value={doc.name} onChange={(e) => change({ name: e.target.value })} />
-        <button className={btn} disabled={!h.past.length} onClick={() => setH(undo)}>Undo</button>
-        <button className={btn} disabled={!h.future.length} onClick={() => setH(redo)}>Redo</button>
-        <select aria-label="Zoom" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[0.5, 1, 1.5, 2].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select>
-        <button className={btn} aria-pressed={grid} onClick={() => setGrid(!grid)}>Grid</button>
-        <select aria-label="Export" value="" onChange={(e) => { const [t, s, c] = e.target.value.split(" "); void download(t, +s, !!c); }}>
-          <option value="" disabled>Export…</option><option value="image/png 1">PNG</option><option value="image/png 2">PNG 2×</option><option value="image/jpeg 1">JPG</option><option value="image/webp 1">WebP</option><option value="image/png 1 clear">Transparent PNG</option><option value="application/pdf 2">PDF (all pages)</option>
+    <div className="fixed inset-0 z-40 flex flex-col bg-bg text-text">
+      <header className="btn-grad flex items-center gap-2 overflow-x-auto px-3 py-2 text-sm text-white [&_button]:shrink-0">
+        <Link to="/" aria-label="Back to dashboard" className="rounded-lg p-2 hover:bg-white/15"><ArrowLeft className="size-5" /></Link>
+        <input aria-label="Design name" maxLength={100} value={doc.name} onChange={(e) => change({ name: e.target.value })} className="w-44 shrink-0 text-text" />
+        <button aria-label="Undo" title="Undo (Ctrl+Z)" className="rounded-lg p-2 hover:bg-white/15 disabled:opacity-40" disabled={!h.past.length} onClick={() => setH(undo)}><Undo2 className="size-5" /></button>
+        <button aria-label="Redo" title="Redo (Ctrl+Y)" className="rounded-lg p-2 hover:bg-white/15 disabled:opacity-40" disabled={!h.future.length} onClick={() => setH(redo)}><Redo2 className="size-5" /></button>
+        <span role="status" className="mr-auto truncate text-white/80">{status}</span>
+        <button aria-label="Grid" aria-pressed={grid} className="rounded-lg p-2 hover:bg-white/15 aria-pressed:bg-white/25" onClick={() => setGrid(!grid)}><Grid3x3 className="size-5" /></button>
+        <select aria-label="Zoom" className="text-text" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[0.5, 1, 1.5, 2].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select>
+        <select aria-label="Export" className="text-text" value="" onChange={(e) => { const [t, s, c] = e.target.value.split(" "); void download(t, +s, !!c); }}>
+          <option value="" disabled>Export</option><option value="image/png 1">PNG</option><option value="image/png 2">PNG 2×</option><option value="image/jpeg 1">JPG</option><option value="image/webp 1">WebP</option><option value="image/png 1 clear">Transparent PNG</option><option value="application/pdf 2">PDF (all pages)</option>
         </select>
-        <Button onClick={() => void save()}>Save</Button>
-        <span role="status" className="text-sm text-muted">{status}</span>
-      </div>
-      <div className="mt-3 grid gap-3 lg:grid-cols-[12rem_minmax(0,1fr)_16rem]">
-        <aside className="order-2 flex flex-col gap-2 text-sm lg:order-1">
-          <select aria-label="Template" value="" onChange={(e) => open(fromTemplate(templates.find((t) => t.name === e.target.value)!, doc.w, doc.h))}><option value="" disabled>Templates…</option>{templates.map((t) => <option key={t.name}>{t.name}</option>)}</select>
-          <input aria-label="Search templates" placeholder="Search templates" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <ul className="max-h-40 overflow-auto">{presets.filter((p) => `${p[0]} ${p[1]}`.toLowerCase().includes(query.toLowerCase())).map((p) => <li key={p[0]}><button className="w-full py-1 text-left" onClick={() => open(fromPreset(p))}>{p[0]} <span className="text-muted">· {p[1]}</span></button></li>)}</ul>
-          <button className={btn} onClick={() => open({ v: 1, name: "Untitled design", w: doc.w, h: doc.h, bg: "#ffffff", els: [] })}>Blank design</button>
-          <select aria-label="Open project" value="" onChange={(e) => void load(+e.target.value)}><option value="" disabled>Open project…</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {(["text", "rect", "ellipse", "triangle", "line", "star", "hexagon", "arrow"] as const).map((k) => <button key={k} className={`${btn} capitalize`} onClick={() => add(k)}>Add {k === "rect" ? "rectangle" : k}</button>)}
-          <label>Add image<input type="file" className="w-full" accept="image/png,image/jpeg,image/webp" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        <button className="rounded-lg bg-white px-4 py-2 font-semibold text-[#3f2bb0]" onClick={() => void save()}>Save</button>
+        <button aria-label="Properties" className="rounded-lg p-2 hover:bg-white/15 lg:hidden" onClick={() => setInspect(!inspect)}><SlidersHorizontal className="size-5" /></button>
+      </header>
+      <div className="relative flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
+        <nav aria-label="Tools" className="flex shrink-0 justify-between overflow-x-auto border-border bg-surface lg:w-20 lg:flex-col lg:justify-start lg:border-r">
+          {tabs.map(([name, Icon]) => <button key={name} aria-pressed={tab === name} onClick={() => setTab(tab === name ? "" : name)} className="flex min-w-16 flex-col items-center gap-1 py-3 text-xs font-medium text-muted aria-pressed:bg-surface-2 aria-pressed:text-link"><Icon className="size-5" />{name}</button>)}
+        </nav>
+        {tab && (
+          <aside className="absolute inset-x-0 bottom-16 z-20 max-h-[50%] space-y-3 overflow-y-auto border-border bg-surface p-4 text-sm shadow-xl lg:static lg:max-h-none lg:w-72 lg:border-r lg:shadow-none">
+            <h2 className="text-base font-bold">{tab}</h2>
+            {tab === "Templates" && <>
+              <input aria-label="Search templates" placeholder="Search templates" className="w-full" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="grid grid-cols-2 gap-2">{layouts.filter((l) => `${l.name} ${l.category}`.toLowerCase().includes(query.toLowerCase())).map((l) => <button key={l.name} className="group text-left" onClick={() => open(l.doc)}><span className={`grid h-32 place-items-center ${tile}`}><DocThumb d={l.doc} /></span><span className="mt-1 block truncate text-xs font-medium">{l.name}</span></button>)}</div>
+            </>}
+            {tab === "Elements" && <div className="grid grid-cols-3 gap-2">{shapes.map(([k, Icon]) => <button key={k} className={`grid aspect-square place-items-center capitalize ${tile}`} onClick={() => add(k)}><Icon className="size-7 text-link" /><span className="text-xs">{k === "rect" ? "square" : k}</span></button>)}</div>}
+            {tab === "Text" && <>{([["Add a heading", 96, true], ["Add a subheading", 60, true], ["Add body text", 36, false]] as const).map(([text, size, bold]) => <button key={text} className={`block w-full text-left ${tile} ${bold ? "font-bold" : ""}`} style={{ fontSize: size / 4.5 + 4 }} onClick={() => add("text", { text: text.replace("Add ", "").replace("a ", ""), size, bold })}>{text}</button>)}</>}
+            {tab === "Uploads" && <label className={`grid cursor-pointer place-items-center gap-2 border-dashed py-8 ${tile}`}><Upload className="size-7 text-link" />Upload image<span className="text-xs text-muted">JPG, PNG, WebP up to 15 MB</span><input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>}
+            {tab === "Projects" && (projects.length ? projects.map((p) => <button key={p.id} className={`block w-full truncate text-left ${tile}`} onClick={() => void load(p.id)}>{p.name}</button>) : <p className="text-muted">No saved projects yet. Press Save to add one.</p>)}
+            {tab === "Canvas" && <>
+              <button className={`w-full ${tile}`} onClick={() => open({ v: 1, name: "Untitled design", w: doc.w, h: doc.h, bg: "#ffffff", els: [] })}>Blank design</button>
           <label>Canvas size<select className="w-full" value={`${doc.w}x${doc.h}`} onChange={(e) => { const [w, ht] = e.target.value.split("x").map(Number); change({ w, h: ht, els: doc.els.map((x) => { const k = Math.min(w / doc.w, ht / doc.h); return { ...x, x: (x.x * w) / doc.w, y: (x.y * ht) / doc.h, w: x.w * k, h: x.h * k, size: x.size && x.size * k }; }) }); }}><option value={`${doc.w}x${doc.h}`}>Current: {doc.w} × {doc.h}</option>{sizes.map(([n, w, ht]) => <option key={n} value={`${w}x${ht}`}>{n}</option>)}</select></label>
           <div className="flex gap-2">{(["w", "h"] as const).map((k) => <input key={`${k}${doc[k]}`} aria-label={k === "w" ? "Custom width" : "Custom height"} type="number" className="w-full" defaultValue={doc[k]} onBlur={(e) => { const v = Math.round(+e.target.value); if (v >= 50 && v <= 4096) change({ [k]: v }); }} />)}</div>
           <label>Background<input type="color" value={doc.bg} onChange={(e) => change({ bg: e.target.value, template: undefined })} /></label>
-        </aside>
-        <div className="order-1 max-h-[75vh] overflow-auto rounded-xl border border-border bg-surface-2 p-6 lg:order-2">
-          <div className="relative mx-auto touch-none" style={{ width: `calc(min(100%, ${(65 * doc.w) / doc.h}vh) * ${zoom})` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+            </>}
+          </aside>
+        )}
+        <main className="grid-bg flex min-h-0 min-w-0 flex-1 flex-col bg-surface-2">
+          <div className="min-h-0 flex-1 p-5 lg:p-10"><div className="flex size-full overflow-auto [container-type:size]">
+          <div className="relative m-auto shrink-0 touch-none" style={{ width: `calc(min(100cqw, ${(100 * doc.w) / doc.h}cqh) * ${zoom})` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <canvas ref={canvas} aria-label="Design canvas" className="block w-full shadow-2xl" />
             {grid && <div className="grid-bg pointer-events-none absolute inset-0 opacity-60" />}
             {el && !el.hidden && (
@@ -242,14 +266,17 @@ export default function DesignStudio() {
               </div>
             )}
           </div>
-        </div>
-        <nav aria-label="Pages" className="order-2 flex flex-wrap gap-2 lg:order-last lg:col-span-3">
-          {Array.from({ length: pages }, (_, i) => <button key={i} className={`${btn} ${i === page ? "border-link" : ""}`} onClick={() => { setPage(i); setSel(""); setPicked([]); }}>Page {i + 1}</button>)}
-          <button className={btn} disabled={pages >= 20} onClick={() => addPage(false)}>+ Page</button>
-          <button className={btn} disabled={pages >= 20} onClick={() => addPage(true)}>Duplicate page</button>
-          <button className={btn} disabled={pages < 2} onClick={deletePage}>Delete page</button>
-        </nav>
-        <aside className="order-3 space-y-3 text-sm">
+          </div></div>
+          <nav aria-label="Pages" className="flex items-center gap-2 overflow-x-auto border-t border-border bg-surface px-3 py-2">
+            {Array.from({ length: pages }, (_, i) => <button key={i} className={`${btn} shrink-0 ${i === page ? "border-link font-semibold text-link" : ""}`} onClick={() => { setPage(i); setSel(""); setPicked([]); }}>Page {i + 1}</button>)}
+            <button aria-label="Add page" className={btn} disabled={pages >= 20} onClick={() => addPage(false)}><Plus className="size-4" /></button>
+            <button className={`${btn} ml-auto shrink-0`} disabled={pages >= 20} onClick={() => addPage(true)}>Duplicate page</button>
+            <button className={`${btn} shrink-0`} disabled={pages < 2} onClick={deletePage}>Delete page</button>
+          </nav>
+        </main>
+        <aside className={`${inspect ? "absolute inset-y-0 right-0 z-30 block shadow-xl" : "hidden"} w-72 shrink-0 space-y-4 overflow-y-auto border-l border-border bg-surface p-4 text-sm lg:static lg:block lg:shadow-none`}>
+          <h2 className="text-base font-bold">{el ? "Properties" : "Design"}</h2>
+          {!el && <><p className="text-muted">Select an element on the canvas to edit it. Shift+click selects several.</p><label className="flex items-center justify-between">Background<input type="color" value={doc.bg} onChange={(e) => change({ bg: e.target.value, template: undefined })} /></label></>}
           {el && (
             <fieldset disabled={el.locked} className="space-y-2">
               {el.kind === "text" && <>
@@ -279,18 +306,18 @@ export default function DesignStudio() {
             </fieldset>
           )}
           {ids.length > 1 && <div className="flex gap-2"><button className={btn} onClick={() => group(uid())}>Group {ids.length}</button><button className={btn} onClick={() => group()}>Ungroup</button></div>}
-          <h2 className="font-semibold">Layers</h2>
+          <h2 className="border-t border-border pt-3 text-base font-bold">Layers</h2>
           <ul className="space-y-1">{[...pageEls].reverse().map((e) => (
-            <li key={e.id} className={`flex items-center gap-1 rounded-md border p-1 ${e.id === sel ? "border-link" : "border-border"}`}>
-              <button className="min-w-0 flex-1 truncate text-left" onClick={() => setSel(e.id)}>{e.text || e.kind}</button>
-              <button aria-label="Bring forward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, 1)] })}>↑</button>
-              <button aria-label="Send backward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, -1)] })}>↓</button>
-              <button onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, hidden: !x.hidden } : x)) })}>{e.hidden ? "Show" : "Hide"}</button>
-              <button onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, locked: !x.locked } : x)) })}>{e.locked ? "Unlock" : "Lock"}</button>
+            <li key={e.id} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${ids.includes(e.id) ? "border-link bg-surface-2" : "border-border"}`}>
+              <button className="min-w-0 flex-1 truncate text-left capitalize" onClick={() => { setSel(e.id); setPicked([]); }}>{e.text || e.kind}</button>
+              <button aria-label="Bring forward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, 1)] })}><ChevronUp className="size-4" /></button>
+              <button aria-label="Send backward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, -1)] })}><ChevronDown className="size-4" /></button>
+              <button aria-label={e.hidden ? "Show" : "Hide"} onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, hidden: !x.hidden } : x)) })}>{e.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
+              <button aria-label={e.locked ? "Unlock" : "Lock"} onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, locked: !x.locked } : x)) })}>{e.locked ? <Lock className="size-4" /> : <Unlock className="size-4" />}</button>
             </li>
           ))}</ul>
         </aside>
       </div>
-    </>
+    </div>
   );
 }
