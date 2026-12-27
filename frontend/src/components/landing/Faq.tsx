@@ -11,9 +11,9 @@ const faqs = [
 
 export default function Faq() {
   return (
-    <section id="faq" className="lp-scroll mx-auto max-w-3xl scroll-mt-20 px-4 py-16 sm:px-5">
-      <h2 className="text-2xl font-bold sm:text-4xl">Frequently asked questions</h2>
-      <div className="mt-8 space-y-3">
+    <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-24 sm:px-5 lg:grid-cols-[1fr_1.4fr]">
+      <h2 className="self-start text-4xl font-extrabold sm:text-6xl lg:sticky lg:top-24">Questions, answered</h2>
+      <div className="space-y-3">
         {faqs.map(([q, a]) => (
           <details key={q} name="faq" className="group rounded-2xl border border-border bg-surface open:border-link">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-semibold">{q}<ChevronDown className="size-5 shrink-0 text-link transition-transform group-open:rotate-180" /></summary>

@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { Logo } from "../ui";
 import { studios } from "../../lib/studios";
 
 const columns: [string, [string, string][]][] = [
@@ -11,21 +10,23 @@ const columns: [string, [string, string][]][] = [
 export default function Footer() {
   return (
     <>
-      <section aria-label="Get started" className="lp-scroll lp-hero mx-4 mb-16 max-w-6xl rounded-3xl border border-border px-5 py-16 text-center sm:mx-5 xl:mx-auto">
-        <h2 className="text-3xl font-bold sm:text-5xl">Your Next Great Creation Starts Here.</h2>
-        <p className="mt-4 text-muted">Bring your ideas to life with one creative workspace.</p>
-        <Link to="/signup" className="mt-8 inline-flex h-12 items-center rounded-[10px] bg-action px-8 text-sm font-semibold text-white shadow-lg shadow-action/40 hover:brightness-110">Start Creating Free</Link>
+      <section aria-label="Get started" className="bg-[#6a52e8] text-white">
+        <div aria-hidden className="lp-awning" />
+        <div className="px-4 pt-20 pb-24 text-center">
+          <h2 className="mx-auto max-w-3xl text-5xl font-extrabold sm:text-7xl">Your shop. Your poster. Today.</h2>
+          <Link to="/signup" className="mt-10 inline-flex h-14 items-center rounded-xl bg-white px-10 font-bold text-[#2a0f4a]">Start creating free</Link>
+        </div>
       </section>
-      <footer className="border-t border-border bg-surface-2">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-5 py-12 md:grid-cols-4">
-          <div className="col-span-2 md:col-span-1"><Logo /><p className="mt-3 text-sm text-muted">One Platform. Endless Possibilities.</p></div>
+      <footer className="overflow-hidden bg-surface-2">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-5 py-14 sm:grid-cols-3">
           {columns.map(([title, links]) => (
             <nav key={title} aria-label={title}>
-              <h2 className="text-sm font-semibold">{title}</h2>
-              <ul className="mt-2 text-sm text-muted">{links.map(([name, href]) => <li key={href}><a href={href} className="block py-2 hover:text-text">{name}</a></li>)}</ul>
+              <h2 className="text-lg font-bold">{title}</h2>
+              <ul className="mt-2 text-sm text-muted">{links.map(([n, href]) => <li key={href}><a href={href} className="block py-2 hover:text-text">{n}</a></li>)}</ul>
             </nav>
           ))}
         </div>
+        <p aria-hidden className="lp-display text-center text-[19vw] leading-[0.9] font-extrabold text-surface">Mixaura</p>
         <p className="border-t border-border px-5 py-5 text-center text-xs text-muted">© 2026 Mixaura</p>
       </footer>
     </>
