@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import RecentProjects from "../components/RecentProjects";
 import { templates, Thumb } from "./DesignStudio";
-import { plans } from "./Landing";
+import { plans } from "../lib/plans";
 
 const title = "text-2xl font-bold tracking-tight";
 export const Projects = () => <><h1 className={title}>My Projects</h1><RecentProjects /></>;

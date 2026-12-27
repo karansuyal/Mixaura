@@ -4,6 +4,7 @@ import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { PDFDocument } from "pdf-lib";
 import { ArrowDown, ArrowUp, Copy, Download, FilePlus, Redo2, RotateCw, Scissors, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { BASE } from "../api";
+import { useUnsavedWarning } from "../lib/unsaved";
 import MarkLayer, { type Mark } from "../components/MarkLayer";
 import SignaturePad from "../components/SignaturePad";
 GlobalWorkerOptions.workerSrc = worker;
@@ -26,6 +27,7 @@ export default function PdfStudio({ focus }: { focus: string }) {
   const [draft, setDraft] = useState({ color: "#e02424", size: 16, text: "", image: "" });
   const current = pages.find((p) => p.id === active) ?? pages[0];
   const targets = picked.length ? picked : current ? [current.id] : [];
+  useUnsavedWarning(pages.length > 0 && !done);
   const commit = (next: Page[]) => { setHist([...hist.slice(0, at + 1), next].slice(-50)); setAt(Math.min(at + 1, 49)); setDone(""); };
 
   useEffect(() => {

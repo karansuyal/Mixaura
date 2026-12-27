@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Crop, Download, Eye, FlipHorizontal2, FlipVertical2, Redo2, RotateCcw, RotateCw, Save, Scaling, SlidersHorizontal, Trash2, Type, ScanText, Undo2, Upload } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
+import { useUnsavedWarning } from "../lib/unsaved";
 import { imageUrl, saveProject } from "../lib/projects";
 import { detectText, eraseLine, type Line } from "../lib/ocr";
 import { Button, Input } from "../components/ui";
@@ -80,6 +81,8 @@ export default function ImageStudio({ focus }: { focus: string }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<HTMLCanvasElement | null>(null);
   const loaded = useRef<number | null>(null);
+  const navigate = useNavigate();
+  useUnsavedWarning(!!image && saved !== image);
 
   useEffect(() => {
     if (!projectId || loaded.current === projectId) return;
@@ -88,7 +91,9 @@ export default function ImageStudio({ focus }: { focus: string }) {
       try {
         const res = await fetch(imageUrl({ id: projectId }), { credentials: "include" });
         if (!res.ok) throw new Error();
-        const bmp = await createImageBitmap(await res.blob());
+        const blob = await res.blob();
+        if ((await blob.text()).includes("\nMIXAURA1:")) return navigate(`/studio/design?project=${projectId}`, { replace: true });
+        const bmp = await createImageBitmap(blob);
         if (stale) return;
         const canvas = make(bmp.width, bmp.height, (c) => c.drawImage(bmp, 0, 0));
         loaded.current = projectId;

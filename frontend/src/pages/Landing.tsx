@@ -3,21 +3,21 @@ import { Link } from "react-router";
 import { Check, Menu, X } from "lucide-react";
 import { Logo, ThemeToggle } from "../components/ui";
 import { studios } from "../lib/studios";
+import { plans } from "../lib/plans";
 import { Mountain, Poster, Sneaker } from "../components/Art";
 
 const links = [["Features", "#features"], ["How it works", "#how"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
 const demos = [
   { tab: "Design", shot: "design", title: "Festival and business posters", points: ["Six editable templates", "Post, story and thumbnail sizes", "Your own background photo"] },
   { tab: "Image", shot: "image", title: "Quick photo edits in your browser", points: ["Crop, resize, rotate and flip", "Undo and redo", "PNG, JPG and WebP export"] },
-  { tab: "PDF", shot: "pdf", title: "Everyday PDF jobs", points: ["Merge PDFs and images", "Extract or rotate pages", "Files stay on your device"] },
+  { tab: "PDF", shot: "pdf", title: "Everyday PDF jobs", points: ["Merge PDFs and images", "Extract or rotate pages", "Files are processed on our server, not stored"] },
   { tab: "Dashboard", shot: "dashboard", title: "One account for your work", points: ["Saved image and design projects", "Light and dark themes", "Works on phone and laptop"] },
 ];
 const steps = [["Create a free account", "Sign up with your email and a password."], ["Pick a studio", "Upload a file or start from a template."], ["Download or save", "Export your file, or keep images in your projects."]];
 const uses = [["Shop owners", "Offer posters and festival greetings."], ["Creators", "Thumbnails, stories and posts."], ["Students", "Turn photos of notes into one PDF."], ["Freelancers", "Quick resizes and exports for clients."]];
-export const plans = [["Free", "₹0", "The tools available today"], ["Starter", "₹99", "Proposed monthly price"], ["Pro", "₹299", "Proposed monthly price"], ["Business", "₹699", "Proposed monthly price"]];
 const faqs = [
   ["Is it free?", "The tools available today are free. Paid plans are not on sale yet."],
-  ["Are my files uploaded?", "Editing happens in your browser. A file is uploaded only when you save it to your projects."],
+  ["Are my files uploaded?", "Image, product and design editing happens in your browser. PDF tools (except OCR) send files to our server for processing without storing them. Saved projects are stored in your account."],
   ["Does it have AI tools?", "Not yet. Product Studio removes plain backgrounds without AI. AI removal, text replacement and generated scenes are planned."],
   ["Can I use it on my phone?", "Yes, it runs in a phone browser."],
 ];
@@ -47,7 +47,7 @@ export default function Landing() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-24">
           <div>
             <p className="inline-block rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold">Your all-in-one creative studio</p>
-            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-6xl">Everything Creative. <span className="text-grad block">One AI Workspace.</span></h1>
+            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-6xl">Everything Creative. <span className="text-grad block">One Workspace.</span></h1>
             <p className="mt-5 max-w-md text-muted sm:text-lg">Edit images, make product photos, work with PDFs and design social posts in one place. AI tools are coming next.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/signup" className={`btn-grad ${primary}`}>Start Creating</Link>

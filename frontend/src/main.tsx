@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import AuthPage from "./pages/AuthPage";
 import { Overview, Shell, Studio } from "./pages/Dashboard";
 import "./tokens.css";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { Admin, Credits } from "./pages/Insights";
 import { Pricing, Projects, Templates } from "./pages/Browse";
 import { Forgot, ResetPassword, Settings } from "./pages/Account";
@@ -28,7 +29,7 @@ function Gate({ guest = false, children }: { guest?: boolean; children: ReactNod
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><AuthProvider><BrowserRouter><Routes>
+  <StrictMode><ErrorBoundary><AuthProvider><BrowserRouter><Routes>
     <Route path="/login" element={<Gate guest><AuthPage key="login" /></Gate>} />
     <Route path="/signup" element={<Gate guest><AuthPage key="signup" signup /></Gate>} />
     <Route path="/forgot-password" element={<Forgot />} />
@@ -48,5 +49,5 @@ createRoot(document.getElementById("root")!).render(
       <Route path="studio/:id" element={<Studio />} />
       <Route path="*" element={<Studio />} />
     </Route>
-  </Routes></BrowserRouter></AuthProvider></StrictMode>,
+  </Routes></BrowserRouter></AuthProvider></ErrorBoundary></StrictMode>,
 );

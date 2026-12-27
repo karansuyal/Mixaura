@@ -71,6 +71,8 @@ export default function DesignStudio() {
 
   useEffect(() => { let live = true; void preload(doc).then(() => live && canvas.current && render(canvas.current, doc, 1, page)); return () => { live = false; }; }, [doc, page]);
   useEffect(() => { listProjects().then(setProjects).catch(() => {}); }, []);
+  const wantedProject = Number(params.get("project")) || null;
+  useEffect(() => { if (wantedProject) void load(wantedProject); }, [wantedProject]);
 
   async function exportBlob(d: Doc, type: string, scale = 1, at = 0, clear = false) {
     await preload(d);

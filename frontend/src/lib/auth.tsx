@@ -19,6 +19,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const expire = () => setUser(null);
+    window.addEventListener("unauthorized", expire);
+    return () => window.removeEventListener("unauthorized", expire);
+  }, []);
   const logout = async () => { await api("/api/v1/auth/logout", undefined, "POST"); setUser(null); };
   return <Ctx.Provider value={{ user, loading, error, refresh, logout }}>{children}</Ctx.Provider>;
 }

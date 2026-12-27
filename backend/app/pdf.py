@@ -1,5 +1,5 @@
 """Organize PDFs. Files are processed for this request only and never stored by the app."""
-import base64, io, json, re, zipfile
+import base64, io, json, re, threading, zipfile
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pypdf import PdfReader, PdfWriter
 from reportlab.lib.colors import HexColor
@@ -10,6 +10,13 @@ from .convert import convert
 from .tools import process
 
 MAX_BYTES, MAX_PAGES, MAX_FILES = 50 * 1024 * 1024, 200, 20
+
+SLOTS = threading.BoundedSemaphore(3)
+
+def slot():
+    if not SLOTS.acquire(blocking=False): raise HTTPException(503, "The server is busy. Try again in a minute.")
+    try: yield
+    finally: SLOTS.release()
 
 def read(upload: UploadFile):
     data = upload.file.read()
@@ -102,7 +109,7 @@ def build(sources, pages, o, offset=0, total=0):
     out = io.BytesIO(); w.write(out); return out.getvalue()
 
 def make_router(current):
-    router = APIRouter(prefix="/api/v1/pdf", dependencies=[Depends(current)])
+    router = APIRouter(prefix="/api/v1/pdf", dependencies=[Depends(current), Depends(slot)])
 
     @router.post("/organize")
     def organize(files: list[UploadFile] = File(), plan: str = Form(), split: int = Form(0, ge=0, le=MAX_PAGES),

@@ -53,11 +53,17 @@ async def invalid(request: Request, exc: RequestValidationError):
     # FastAPI's default response echoes the submitted value, including passwords.
     return JSONResponse({"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, 422)
 
-def limit(request: Request):
-    q, t = hits[request.client.host], time.monotonic()
+def hit(key: str, maximum: int):
+    t = time.monotonic()
+    if len(hits) > 10_000:
+        for stale in [k for k, v in hits.items() if not v or t - v[-1] > 60]: del hits[stale]
+    q = hits[key]
     while q and t - q[0] > 60: q.popleft()
-    if len(q) >= 10: raise HTTPException(429, "Too many attempts. Wait a minute.")
+    if len(q) >= maximum: raise HTTPException(429, "Too many attempts. Wait a minute.")
     q.append(t)
+
+def limit(request: Request):
+    hit(f"ip:{request.client.host}", 60)
 
 def revoke(s, token: str | None):
     if token: s.execute(delete(LoginSession).where(LoginSession.token_hash == digest(token)))
@@ -94,6 +100,7 @@ def register(c: Credentials, res: Response, session: str | None = Cookie(None), 
 
 @app.post("/api/v1/auth/login", dependencies=[Depends(limit)])
 def login(c: Credentials, res: Response, session: str | None = Cookie(None), s=Depends(db)):
+    hit(f"login:{c.email.lower()}", 10)
     user = s.scalar(select(User).where(User.email == c.email.lower()))
     try:
         ph.verify(user.password_hash if user else DUMMY, c.password)

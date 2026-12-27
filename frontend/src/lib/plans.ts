@@ -1,0 +1,1 @@
+export const plans = [["Free", "₹0", "The tools available today"], ["Starter", "₹99", "Proposed monthly price"], ["Pro", "₹299", "Proposed monthly price"], ["Business", "₹699", "Proposed monthly price"]];

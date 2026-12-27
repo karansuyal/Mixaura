@@ -9,6 +9,7 @@ export async function api<T>(path: string, body?: unknown, method = body ? "POST
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event("unauthorized"));
     const { detail } = await res.json().catch(() => ({ detail: null }));
     throw new ApiError(res.status, typeof detail === "string" ? detail : detail?.[0]?.msg ?? "Request failed");
   }

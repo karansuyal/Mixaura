@@ -29,7 +29,7 @@ def redact(data, term):
         for page in doc:
             text = page.get_textpage()
             if not text.count_chars(): raise HTTPException(422, "A page has no searchable text, so it can't be checked. Nothing was redacted.")
-            image = page.render(scale=2).to_pil().convert("RGB")
+            image = page.render(scale=min(2, 3000 / max(page.get_size()))).to_pil().convert("RGB")
             pen, search = ImageDraw.Draw(image), text.search(term)
             while found := search.get_next():
                 hits += 1
