@@ -58,3 +58,8 @@ Done, all in the browser: upload and drag-and-drop, crop, resize, rotate, flip, 
 PNG/JPG/WebP export with quality. No credits used; images are not uploaded or saved.
 Tests: build, e2e/image.py and e2e/run.py (results reported with delivery). Real phones and Windows untested.
 Remaining: saved projects, zoom/pan, layers, text, OCR, background removal.
+
+
+## Credit history and admin overview (27 Dec 2026)
+Added GET /api/v1/credits/history and /api/v1/admin/stats (ADMIN_EMAILS), with Credits and Admin pages.
+Remaining: payments, subscriptions, admin user management and audit logs, AI provider features, email verification.

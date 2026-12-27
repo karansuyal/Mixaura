@@ -35,3 +35,6 @@ Root Directory `frontend`, Framework `Vite`. Redeploy karein.
 - APP_ORIGIN bilkul wahi URL ho jo browser me khulta hai. Preview URLs par signup/login "Origin not allowed" dega.
 - Password reset email ke liye SMTP_* variables chahiye (backend/.env.example dekhein).
 - Login rate limit abhi IP par hai; proxy ke peeche kai users ek hi limit share kar sakte hain.
+
+## Admin
+Pehle apna account banayein, phir Render par ADMIN_EMAILS=apka@email.com set karein. /admin aur /credits pages milenge.

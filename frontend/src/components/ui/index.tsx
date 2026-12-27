@@ -6,7 +6,7 @@ import { useState } from "react";
 export function Button({ loading, className = "", children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean }) {
   return (
     <button {...p} disabled={loading || p.disabled}
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-[10px] btn-grad bg-action px-4 shadow-lg shadow-action/30 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60 ${className}`}>
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-[10px] btn-grad px-4 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60 ${className}`}>
       {loading && <LoaderCircle className="size-4 animate-spin" />}{children}
     </button>
   );
@@ -32,6 +32,6 @@ export function ThemeToggle() {
 
 export const Logo = () => (
   <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
-    <span className="grid size-8 place-items-center rounded-[10px] btn-grad text-white">M</span>Mixaura
+    <span className="crop grid size-7 place-items-center rounded-[4px] btn-grad text-sm text-white">M</span>Mixaura
   </span>
 );

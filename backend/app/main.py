@@ -14,6 +14,7 @@ from .config import ORIGIN, SECURE, TRIAL
 from .db import LoginSession, Session, Transaction, User, Wallet, now
 from .account import make_router as account_router
 from .projects import make_router
+from .insights import make_router as insights_router, is_admin
 
 app = FastAPI(title="Mixaura API")
 ph = PasswordHasher()
@@ -108,7 +109,9 @@ def logout(res: Response, session: str | None = Cookie(None), s=Depends(db)):
 
 @app.get("/api/v1/users/me")
 def me(user=Depends(current), s=Depends(db)):
-    return {"email": user.email, "credits": s.get(Wallet, user.id).balance}
+    return {"email": user.email, "credits": s.get(Wallet, user.id).balance,
+            "is_admin": is_admin(user)}
 
 app.include_router(make_router(current, db))
 app.include_router(account_router(current, db, limit, ph, start))
+app.include_router(insights_router(current, db))

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api";
 
-export type User = { email: string; credits: number };
+export type User = { email: string; credits: number; is_admin: boolean };
 type Auth = { user: User | null; loading: boolean; error: string; refresh: () => Promise<void>; logout: () => Promise<void> };
 const Ctx = createContext<Auth>(null!);
 export const useAuth = () => useContext(Ctx);

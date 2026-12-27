@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import AuthPage from "./pages/AuthPage";
 import { Overview, Shell, Studio } from "./pages/Dashboard";
 import "./tokens.css";
+import { Admin, Credits } from "./pages/Insights";
 import { Pricing, Projects, Templates } from "./pages/Browse";
 import { Forgot, ResetPassword, Settings } from "./pages/Account";
 
@@ -36,6 +37,8 @@ createRoot(document.getElementById("root")!).render(
       <Route path="projects" element={<Projects />} />
       <Route path="templates" element={<Templates />} />
       <Route path="pricing" element={<Pricing />} />
+      <Route path="credits" element={<Credits />} />
+      <Route path="admin" element={<Admin />} />
       <Route path="settings" element={<Settings />} />
       <Route index element={<Overview />} />
       <Route path="studio/image" element={<Suspense fallback={<p role="status">Loading editor…</p>}><ImageStudio /></Suspense>} />
