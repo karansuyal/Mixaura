@@ -9,11 +9,12 @@ import { Overview, Shell, Studio } from "./pages/Dashboard";
 import "./tokens.css";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Admin, Credits } from "./pages/Insights";
-import { Pricing, Projects, Templates } from "./pages/Browse";
 import { Forgot, ResetPassword, Settings } from "./pages/Account";
 
 const ImageHub = lazy(() => import("./pages/ImageHub"));
-import DesignStudio from "./pages/DesignStudio";
+const DesignStudio = lazy(() => import("./pages/DesignStudio"));
+const page = (name: "Pricing" | "Projects" | "Templates") => lazy(() => import("./pages/Browse").then((m) => ({ default: m[name] })));
+const Pricing = page("Pricing"), Projects = page("Projects"), Templates = page("Templates");
 const Landing = lazy(() => import("./pages/Landing"));
 const ProductStudio = lazy(() => import("./pages/ProductStudio"));
 const PdfHub = lazy(() => import("./pages/PdfHub"));
@@ -35,9 +36,9 @@ createRoot(document.getElementById("root")!).render(
     <Route path="/forgot-password" element={<Forgot />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route element={<Gate><Shell /></Gate>}>
-      <Route path="projects" element={<Projects />} />
-      <Route path="templates" element={<Templates />} />
-      <Route path="pricing" element={<Pricing />} />
+      <Route path="projects" element={<Suspense fallback={<p role="status">Loading…</p>}><Projects /></Suspense>} />
+      <Route path="templates" element={<Suspense fallback={<p role="status">Loading…</p>}><Templates /></Suspense>} />
+      <Route path="pricing" element={<Suspense fallback={<p role="status">Loading…</p>}><Pricing /></Suspense>} />
       <Route path="credits" element={<Credits />} />
       <Route path="admin" element={<Admin />} />
       <Route path="settings" element={<Settings />} />

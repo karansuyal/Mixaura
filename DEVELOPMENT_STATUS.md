@@ -113,3 +113,16 @@ Not built: AI background removal/scenes, product recognition, titles, descriptio
 Done: dark visual system scoped to the homepage, sticky navbar with studios menu and mobile menu, hero, studio cards, title and meta tags.
 Pending: M2 before/after slider, bento features, how it works, scroll reveal; M3 pricing, FAQ, CTA, footer; M4 responsive, accessibility and performance review.
 Missing: AI generation, payments, Privacy Policy and Terms pages.
+
+## Homepage redesign, Milestone 2 (27 Dec 2026)
+Done: before/after slider (demonstration artwork), bento features, how it works, CSS scroll reveal.
+Pending: M3 pricing, FAQ, CTA, footer; M4 responsive, accessibility and performance review.
+
+## Homepage redesign, Milestone 3 (27 Dec 2026)
+Done: why Mixaura, pricing, FAQ, final CTA, footer.
+Pending: M4 responsive, accessibility and performance review; Privacy Policy and Terms pages; payments.
+
+## Homepage redesign, Milestone 4 (27 Dec 2026)
+Done: skip link, Escape and outside click close menus, font preconnect, lazy Design Studio and Browse pages.
+Tested: Chromium at 320 to 1920px, menu, tabs, slider, FAQ, anchors, signup and login links, axe.
+Not tested: Safari, Firefox, real phones, Lighthouse.

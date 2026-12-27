@@ -15,6 +15,16 @@ export default function Navbar() {
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
   }, []);
+  useEffect(() => {
+    const dismiss = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : (e.target as Element).closest("header")) return;
+      setOpen(false);
+      document.querySelector("header details")?.removeAttribute("open");
+    };
+    document.addEventListener("keydown", dismiss);
+    document.addEventListener("pointerdown", dismiss);
+    return () => { document.removeEventListener("keydown", dismiss); document.removeEventListener("pointerdown", dismiss); };
+  }, []);
   const close = () => setOpen(false);
   return (
     <header className={`sticky top-0 z-30 border-b transition-colors ${scrolled || open ? "border-border bg-bg/85 backdrop-blur" : "border-transparent"}`}>
@@ -27,7 +37,7 @@ export default function Navbar() {
           </div>
         </details>
         {links.map(([name, href]) => <a key={href} href={href} className="hidden text-sm text-muted hover:text-text md:block">{name}</a>)}
-        <Link to="/login" className="text-sm font-semibold">Login</Link>
+        <Link to="/login" className="py-3 text-sm font-semibold">Login</Link>
         <Link to="/signup" className="rounded-[10px] bg-action px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-white hover:brightness-110 sm:px-4">Get Started</Link>
         <button type="button" className="grid size-11 place-items-center md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
       </nav>
