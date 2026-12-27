@@ -1,32 +1,50 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
 import { studios } from "../../lib/studios";
 
-const details: Record<string, { about: string; features: string[] }> = {
-  image: { about: "Edit photos in your browser.", features: ["Crop, resize and rotate", "Text and filters", "AI generation: coming soon"] },
-  product: { about: "E-commerce creatives from your product photos.", features: ["Plain background removal", "Mockups and size presets", "AI scenes: coming soon"] },
-  pdf: { about: "Everyday document workflows.", features: ["Merge, split and reorder", "Convert, sign and redact", "OCR for scans"] },
-  design: { about: "Layered canvas editor for posts and posters.", features: ["Templates and pages", "Text, shapes and layers", "PNG and PDF export"] },
+const details: Record<string, string> = {
+  image: "Crop, resize, rotate, add text and apply filters in your browser.",
+  product: "Clean plain backgrounds, place mockups and size photos for marketplaces.",
+  pdf: "Merge, split, reorder, convert, sign, redact and read scans with OCR.",
+  design: "Layers, templates and multiple pages. Export as PNG or PDF.",
 };
 
 export default function Studios() {
+  const [active, setActive] = useState(studios[0].id);
+  const rows = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    // The studio crossing the middle of the screen becomes the one on show.
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setActive((e.target as HTMLElement).dataset.id!);
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    rows.current.forEach((r) => r && seen.observe(r));
+    return () => seen.disconnect();
+  }, []);
+  const current = studios.find((s) => s.id === active)!;
   return (
-    <section id="studios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-5">
-      <h2 className="text-2xl font-bold sm:text-4xl">Four studios, one account</h2>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        {studios.map(({ id, name, shot, color, icon: Icon }) => (
-          <Link key={id} id={`studio-${id}`} to="/signup" className="lp-card group scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="aspect-[16/9] overflow-hidden bg-surface-2">
-              <img src={shot} alt={id === "product" ? "Sample product artwork" : `${name} preview`} loading="lazy" className={`size-full ${id === "product" ? "object-contain p-4" : "object-cover object-top"} transition-transform duration-500 group-hover:scale-105`} />
+    <section id="studios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-5">
+      <h2 className="lp-display max-w-xl text-4xl font-extrabold sm:text-5xl">Four studios, one account</h2>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+        <div>
+          {studios.map(({ id, name, shot, color, icon: Icon }, i) => (
+            <article key={id} id={`studio-${id}`} data-id={id} ref={(el) => { rows.current[i] = el; }}
+              className={`flex scroll-mt-24 flex-col justify-center border-l-4 py-8 pl-5 transition-opacity lg:min-h-[55vh] ${active === id ? "" : "lg:opacity-40"}`} style={{ borderColor: color }}>
+              <Icon className="size-8" style={{ color }} />
+              <h3 className="lp-display mt-4 text-3xl font-bold">{name}</h3>
+              <p className="mt-3 max-w-sm text-muted">{details[id]}</p>
+              <img src={shot} alt={`${name} preview`} loading="lazy" className="mt-5 aspect-[16/10] w-full rounded-xl object-cover object-top lg:hidden" />
+              <Link to="/signup" className="mt-5 self-start text-sm font-semibold text-link underline underline-offset-4">Open {name}</Link>
+            </article>
+          ))}
+        </div>
+        <div className="hidden lg:block">
+          <div className="sticky top-28 rounded-3xl p-4 transition-colors duration-500" style={{ background: current.color }}>
+            <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-surface">
+              {studios.map((s) => <img key={s.id} src={s.shot} alt="" loading="lazy"
+                className={`absolute inset-0 size-full transition-all duration-500 ${s.id === "product" ? "object-contain p-8" : "object-cover object-top"} ${s.id === active ? "opacity-100 scale-100" : "opacity-0 scale-105"}`} />)}
             </div>
-            <div className="p-5">
-              <h3 className="flex items-center gap-3 text-lg font-semibold"><span className="grid size-9 place-items-center rounded-lg text-white" style={{ background: color }}><Icon className="size-4" /></span>{name}</h3>
-              <p className="mt-3 text-sm text-muted">{details[id].about}</p>
-              <ul className="mt-3 flex flex-wrap gap-2 text-xs">{details[id].features.map((f) => <li key={f} className="rounded-full border border-border px-3 py-1">{f}</li>)}</ul>
-              <span className="mt-5 flex items-center gap-2 text-sm font-semibold text-link">Open Studio<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
-            </div>
-          </Link>
-        ))}
+          </div>
+        </div>
       </div>
     </section>
   );
