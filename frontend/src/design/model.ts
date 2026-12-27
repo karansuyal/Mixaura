@@ -1,6 +1,6 @@
-export type Kind = "text" | "rect" | "ellipse" | "triangle" | "line" | "image";
-export type El = { id: string; kind: Kind; x: number; y: number; w: number; h: number; rot: number; fill: string; opacity: number; text?: string; size?: number; bold?: boolean; align?: "left" | "center" | "right"; src?: string; locked?: boolean; hidden?: boolean };
-export type Doc = { v: 1; name: string; w: number; h: number; bg: string; template?: string; els: El[] };
+export type Kind = "text" | "rect" | "ellipse" | "triangle" | "line" | "image" | "star" | "hexagon" | "arrow";
+export type El = { id: string; kind: Kind; x: number; y: number; w: number; h: number; rot: number; fill: string; opacity: number; text?: string; size?: number; bold?: boolean; align?: "left" | "center" | "right"; src?: string; locked?: boolean; hidden?: boolean; p?: number; group?: string; fill2?: string; stroke?: string; shadow?: boolean; font?: string; spacing?: number; leading?: number };
+export type Doc = { v: 1; name: string; w: number; h: number; bg: string; template?: string; pages?: number; els: El[] };
 export type History = { past: Doc[]; now: Doc; future: Doc[] };
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
@@ -30,7 +30,7 @@ export const pack = (image: Blob, d: Doc) => new Blob([image, MARK, JSON.stringi
 export function parseDoc(json: string): Doc {
   const d = JSON.parse(json);
   const num = (...n: unknown[]) => n.every(Number.isFinite);
-  if (d?.v !== 1 || !num(d.w, d.h) || d.w < 1 || d.w > 4096 || d.h < 1 || d.h > 4096 || !Array.isArray(d.els) || !d.els.every((e: El) => num(e.x, e.y, e.w, e.h, e.rot, e.opacity) && (!e.src || e.src.startsWith("data:image/")))) throw new Error("This design file is damaged.");
+  if (d?.v !== 1 || !num(d.w, d.h) || d.w < 1 || d.w > 4096 || d.h < 1 || d.h > 4096 || !num(d.pages ?? 1) || (d.pages ?? 1) > 20 || !Array.isArray(d.els) || !d.els.every((e: El) => num(e.x, e.y, e.w, e.h, e.rot, e.opacity) && (!e.src || e.src.startsWith("data:image/")))) throw new Error("This design file is damaged.");
   return d;
 }
 export async function unpack(file: Blob) {

@@ -93,3 +93,8 @@ Layered canvas editor: text, shapes, images; drag, resize, rotate, centre snap, 
 Verified: type check, build, 4 model tests (`node --experimental-strip-types --test tests/design.test.ts` in frontend). Not verified: in-browser interaction.
 Known limits: one undo step per keystroke; projects saved before this open as flat images only; 10 MB and 20-project limits apply.
 Not built: multi-select, group, crop, multiple pages, SVG/PDF export, transparent background, template library, typography, elements library, brand kit, AI tools.
+
+## Design Studio editor completion (27 Dec 2026)
+Added: up to 20 pages, shift-click multi-select and groups, star/hexagon/arrow, fonts, spacing, line height, outline, gradient, shadow, 10 searchable layouts, more sizes and custom size, transparent PNG, multi-page PDF (raster).
+Verified: build and 4 model tests. Not verified: in-browser interaction; no new tests for these features.
+Not built: crop, curved text, font upload, SVG export, favourites/recent templates, asset library, brand kit, AI tools (need provider key and backend adapters).

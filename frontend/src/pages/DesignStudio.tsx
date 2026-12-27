@@ -5,6 +5,7 @@ import { Button } from "../components/ui";
 import { imageUrl, listProjects, saveProject, type Project } from "../lib/projects";
 import { commit, hit, local, pack, parseDoc, redo, reorder, snap, uid, undo, unpack, type Doc, type El, type History, type Kind } from "../design/model";
 import { fromTemplate, preload, render, templates, type Template } from "../design/render";
+import { fromPreset, presets } from "../design/presets";
 
 export { templates };
 export function Thumb({ t }: { t: Template }) {
@@ -13,7 +14,7 @@ export function Thumb({ t }: { t: Template }) {
   return <canvas ref={ref} className="w-full rounded-[10px]" />;
 }
 
-const sizes = [["Instagram post", 1080, 1080], ["Story", 1080, 1920], ["YouTube thumbnail", 1280, 720], ["Facebook post", 1200, 630]] as const;
+const sizes = [["Instagram post", 1080, 1080], ["Story", 1080, 1920], ["YouTube thumbnail", 1280, 720], ["Facebook post", 1200, 630], ["LinkedIn post", 1200, 627], ["Presentation", 1920, 1080], ["A4 poster 150dpi", 1240, 1754], ["Business card", 1050, 600], ["Website banner", 1920, 600]] as const;
 const btn = "rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm disabled:opacity-40";
 type Drag = { mode: "move" | "size" | "turn"; el: El; x: number; y: number; before: Doc; moved: boolean };
 
@@ -38,20 +39,31 @@ export default function DesignStudio() {
   const drag = useRef<Drag | null>(null);
   const queue = useRef(Promise.resolve());
   const target = useRef({ id: projectId });
-  const el = doc.els.find((e) => e.id === sel);
+  const [pageIndex, setPage] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const pages = doc.pages ?? 1, page = Math.min(pageIndex, pages - 1);
+  const pageEls = doc.els.filter((e) => (e.p ?? 0) === page);
+  const el = pageEls.find((e) => e.id === sel);
+  const family = (e: El) => [e, ...pageEls.filter((x) => x.id !== e.id && e.group && x.group === e.group)];
+  const selected = pageEls.filter((e) => picked.includes(e.id) || (el && family(el).includes(e)));
+  const ids = selected.map((e) => e.id);
+  const group = (name?: string) => change({ els: doc.els.map((e) => (ids.includes(e.id) ? { ...e, group: name } : e)) });
+  const addPage = (copy: boolean) => { change({ pages: pages + 1, els: copy ? [...doc.els, ...pageEls.map((e) => ({ ...e, id: uid(), p: pages, group: e.group && `${e.group}-${pages}` }))] : doc.els }); setPage(pages); };
+  const deletePage = () => { change({ pages: pages - 1, els: doc.els.filter((e) => (e.p ?? 0) !== page).map((e) => ((e.p ?? 0) > page ? { ...e, p: e.p! - 1 } : e)) }); setPage(Math.max(0, page - 1)); };
 
   const change = (next: Partial<Doc>) => setH((s) => commit(s, { ...s.now, ...next }));
   const patch = (p: Partial<El>) => change({ els: doc.els.map((e) => (e.id === sel ? { ...e, ...p } : e)) });
   const open = (next: Doc) => { setH((s) => commit(s, next)); setSel(""); target.current = { id: null }; setProjectId(null); };
   useEffect(() => { if (wanted && wanted.name !== doc.template) open(fromTemplate(wanted)); }, [wanted]);
 
-  useEffect(() => { let live = true; void preload(doc).then(() => live && canvas.current && render(canvas.current, doc)); return () => { live = false; }; }, [doc]);
+  useEffect(() => { let live = true; void preload(doc).then(() => live && canvas.current && render(canvas.current, doc, 1, page)); return () => { live = false; }; }, [doc, page]);
   useEffect(() => { listProjects().then(setProjects).catch(() => {}); }, []);
 
-  async function exportBlob(d: Doc, type: string, scale = 1) {
+  async function exportBlob(d: Doc, type: string, scale = 1, at = 0, clear = false) {
     await preload(d);
     const c = document.createElement("canvas");
-    render(c, d, scale);
+    render(c, d, scale, at, clear);
     return new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Export failed."))), type, 0.95));
   }
   // Saves run one at a time, so a slow first save cannot create a second project.
@@ -86,16 +98,26 @@ export default function DesignStudio() {
       target.current = { id }; setProjectId(id); setSel(""); setH({ past: [], now: next, future: [] });
     } catch (e) { setStatus(e instanceof Error ? e.message : "Could not open the project."); }
   }
-  async function download(type: string, scale: number) {
+  async function download(type: string, scale: number, clear: boolean) {
     try {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(await exportBlob(doc, type, scale));
+      let blob: Blob;
+      if (type === "application/pdf") {
+        const { PDFDocument } = await import("pdf-lib");
+        const pdf = await PDFDocument.create();
+        for (let i = 0; i < pages; i++) {
+          const img = await pdf.embedPng(await (await exportBlob(doc, "image/png", scale, i)).arrayBuffer());
+          pdf.addPage([doc.w * 0.75, doc.h * 0.75]).drawImage(img, { x: 0, y: 0, width: doc.w * 0.75, height: doc.h * 0.75 });
+        }
+        blob = new Blob([new Uint8Array(await pdf.save())], { type });
+      } else blob = await exportBlob(doc, type, scale, page, clear);
+      a.href = URL.createObjectURL(blob);
       a.download = `${doc.name}.${type.split("/")[1]}`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch { setStatus("Export failed. Try a smaller scale."); }
   }
   function add(kind: Kind, extra: Partial<El> = {}) {
-    const e: El = { id: uid(), kind, x: doc.w / 2, y: doc.h / 2, w: kind === "text" ? doc.w * 0.6 : 300, h: kind === "line" ? 10 : kind === "text" ? 120 : 300, rot: 0, opacity: 1, fill: "#7962f5", ...(kind === "text" && { text: "Your text", size: 72, align: "center" as const }), ...extra };
+    const e: El = { id: uid(), kind, x: doc.w / 2, y: doc.h / 2, w: kind === "text" ? doc.w * 0.6 : 300, h: kind === "line" ? 10 : kind === "text" ? 120 : 300, rot: 0, opacity: 1, fill: "#7962f5", ...(kind === "text" && { text: "Your text", size: 72, align: "center" as const }), ...extra, p: page };
     change({ els: [...doc.els, e] }); setSel(e.id);
   }
   async function upload(file?: File) {
@@ -110,8 +132,12 @@ export default function DesignStudio() {
       add("image", { src: c.toDataURL("image/webp", 0.9), w: c.width * fit, h: c.height * fit });
     } catch { setStatus("Choose a JPG, PNG or WebP under 15 MB."); }
   }
-  const remove = () => { change({ els: doc.els.filter((e) => e.id !== sel) }); setSel(""); };
-  const duplicate = () => el && add(el.kind, { ...el, id: uid(), x: el.x + 30, y: el.y + 30, locked: false });
+  const remove = () => { change({ els: doc.els.filter((e) => !ids.includes(e.id) || e.locked) }); setSel(""); setPicked([]); };
+  const duplicate = () => {
+    const tag = uid(), copies = selected.map((e) => ({ ...e, id: uid(), x: e.x + 30, y: e.y + 30, locked: false, group: e.group && `${e.group}-${tag}` }));
+    if (!copies.length) return;
+    change({ els: [...doc.els, ...copies] }); setSel(copies[0].id); setPicked(copies.map((e) => e.id));
+  };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -123,7 +149,7 @@ export default function DesignStudio() {
       else if (mod && k === "s") void save();
       else if (mod && k === "d") duplicate();
       else if (el && !el.locked && (k === "delete" || k === "backspace")) remove();
-      else if (el && !el.locked && arrow) patch({ x: el.x + arrow[0] * (e.shiftKey ? 10 : 1), y: el.y + arrow[1] * (e.shiftKey ? 10 : 1) });
+      else if (el && arrow) { const n = e.shiftKey ? 10 : 1; change({ els: doc.els.map((x) => (ids.includes(x.id) && !x.locked ? { ...x, x: x.x + arrow[0] * n, y: x.y + arrow[1] * n } : x)) }); }
       else return;
       e.preventDefault();
     };
@@ -137,8 +163,13 @@ export default function DesignStudio() {
   };
   function down(e: PointerEvent<HTMLDivElement>) {
     const p = point(e), mode = ((e.target as HTMLElement).dataset.handle ?? "move") as Drag["mode"];
-    const target = mode === "move" ? hit(doc, p.x, p.y) : el;
+    const target = mode === "move" ? hit({ ...doc, els: pageEls }, p.x, p.y) : el;
+    if (mode === "move" && e.shiftKey) {
+      if (target) { setPicked([...new Set([...ids, ...family(target).map((x) => x.id)])]); setSel(target.id); }
+      return;
+    }
     setSel(target?.id ?? "");
+    if (mode === "move" && !(target && ids.includes(target.id))) setPicked([]);
     if (!target) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { mode, el: target, ...p, before: doc, moved: false };
@@ -156,7 +187,13 @@ export default function DesignStudio() {
       next = { w, h: o.kind === "image" ? (w * o.h) / o.w : Math.max(4, Math.abs(l.y) * 2) };
     } else next = { x: snap(o.x + p.x - g.x, [doc.w / 2, o.w / 2, doc.w - o.w / 2], doc.w / 100), y: snap(o.y + p.y - g.y, [doc.h / 2, o.h / 2, doc.h - o.h / 2], doc.h / 100) };
     g.moved = true;
-    setH((s) => ({ ...s, now: { ...s.now, els: s.now.els.map((x) => (x.id === o.id ? { ...x, ...next } : x)) } }));
+    const moving = g.mode === "move" ? (ids.includes(o.id) ? ids : family(o).map((x) => x.id)) : [o.id];
+    const dx = (next.x ?? o.x) - o.x, dy = (next.y ?? o.y) - o.y;
+    setH((s) => ({ ...s, now: { ...s.now, els: s.now.els.map((x) => {
+      if (x.id === o.id) return { ...x, ...next };
+      const was = g.before.els.find((b) => b.id === x.id)!;
+      return moving.includes(x.id) && !x.locked ? { ...x, x: was.x + dx, y: was.y + dy } : x;
+    }) } }));
   }
   function up() {
     const g = drag.current;
@@ -176,8 +213,8 @@ export default function DesignStudio() {
         <button className={btn} disabled={!h.future.length} onClick={() => setH(redo)}>Redo</button>
         <select aria-label="Zoom" value={zoom} onChange={(e) => setZoom(+e.target.value)}>{[0.5, 1, 1.5, 2].map((z) => <option key={z} value={z}>{z === 1 ? "Fit" : `${z * 100}%`}</option>)}</select>
         <button className={btn} aria-pressed={grid} onClick={() => setGrid(!grid)}>Grid</button>
-        <select aria-label="Export" value="" onChange={(e) => { const [t, s] = e.target.value.split(" "); void download(t, +s); }}>
-          <option value="" disabled>Export…</option><option value="image/png 1">PNG</option><option value="image/png 2">PNG 2×</option><option value="image/jpeg 1">JPG</option><option value="image/webp 1">WebP</option>
+        <select aria-label="Export" value="" onChange={(e) => { const [t, s, c] = e.target.value.split(" "); void download(t, +s, !!c); }}>
+          <option value="" disabled>Export…</option><option value="image/png 1">PNG</option><option value="image/png 2">PNG 2×</option><option value="image/jpeg 1">JPG</option><option value="image/webp 1">WebP</option><option value="image/png 1 clear">Transparent PNG</option><option value="application/pdf 2">PDF (all pages)</option>
         </select>
         <Button onClick={() => void save()}>Save</Button>
         <span role="status" className="text-sm text-muted">{status}</span>
@@ -185,11 +222,14 @@ export default function DesignStudio() {
       <div className="mt-3 grid gap-3 lg:grid-cols-[12rem_minmax(0,1fr)_16rem]">
         <aside className="order-2 flex flex-col gap-2 text-sm lg:order-1">
           <select aria-label="Template" value="" onChange={(e) => open(fromTemplate(templates.find((t) => t.name === e.target.value)!, doc.w, doc.h))}><option value="" disabled>Templates…</option>{templates.map((t) => <option key={t.name}>{t.name}</option>)}</select>
+          <input aria-label="Search templates" placeholder="Search templates" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <ul className="max-h-40 overflow-auto">{presets.filter((p) => `${p[0]} ${p[1]}`.toLowerCase().includes(query.toLowerCase())).map((p) => <li key={p[0]}><button className="w-full py-1 text-left" onClick={() => open(fromPreset(p))}>{p[0]} <span className="text-muted">· {p[1]}</span></button></li>)}</ul>
           <button className={btn} onClick={() => open({ v: 1, name: "Untitled design", w: doc.w, h: doc.h, bg: "#ffffff", els: [] })}>Blank design</button>
           <select aria-label="Open project" value="" onChange={(e) => void load(+e.target.value)}><option value="" disabled>Open project…</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {(["text", "rect", "ellipse", "triangle", "line"] as const).map((k) => <button key={k} className={`${btn} capitalize`} onClick={() => add(k)}>Add {k === "rect" ? "rectangle" : k}</button>)}
+          {(["text", "rect", "ellipse", "triangle", "line", "star", "hexagon", "arrow"] as const).map((k) => <button key={k} className={`${btn} capitalize`} onClick={() => add(k)}>Add {k === "rect" ? "rectangle" : k}</button>)}
           <label>Add image<input type="file" className="w-full" accept="image/png,image/jpeg,image/webp" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
-          <label>Canvas size<select className="w-full" value={`${doc.w}x${doc.h}`} onChange={(e) => { const [w, ht] = e.target.value.split("x").map(Number); change({ w, h: ht, els: doc.els.map((x) => ({ ...x, x: (x.x * w) / doc.w, y: (x.y * ht) / doc.h })) }); }}>{sizes.map(([n, w, ht]) => <option key={n} value={`${w}x${ht}`}>{n}</option>)}</select></label>
+          <label>Canvas size<select className="w-full" value={`${doc.w}x${doc.h}`} onChange={(e) => { const [w, ht] = e.target.value.split("x").map(Number); change({ w, h: ht, els: doc.els.map((x) => { const k = Math.min(w / doc.w, ht / doc.h); return { ...x, x: (x.x * w) / doc.w, y: (x.y * ht) / doc.h, w: x.w * k, h: x.h * k, size: x.size && x.size * k }; }) }); }}><option value={`${doc.w}x${doc.h}`}>Current: {doc.w} × {doc.h}</option>{sizes.map(([n, w, ht]) => <option key={n} value={`${w}x${ht}`}>{n}</option>)}</select></label>
+          <div className="flex gap-2">{(["w", "h"] as const).map((k) => <input key={`${k}${doc[k]}`} aria-label={k === "w" ? "Custom width" : "Custom height"} type="number" className="w-full" defaultValue={doc[k]} onBlur={(e) => { const v = Math.round(+e.target.value); if (v >= 50 && v <= 4096) change({ [k]: v }); }} />)}</div>
           <label>Background<input type="color" value={doc.bg} onChange={(e) => change({ bg: e.target.value, template: undefined })} /></label>
         </aside>
         <div className="order-1 max-h-[75vh] overflow-auto rounded-xl border border-border bg-surface-2 p-6 lg:order-2">
@@ -203,6 +243,12 @@ export default function DesignStudio() {
             )}
           </div>
         </div>
+        <nav aria-label="Pages" className="order-2 flex flex-wrap gap-2 lg:order-last lg:col-span-3">
+          {Array.from({ length: pages }, (_, i) => <button key={i} className={`${btn} ${i === page ? "border-link" : ""}`} onClick={() => { setPage(i); setSel(""); setPicked([]); }}>Page {i + 1}</button>)}
+          <button className={btn} disabled={pages >= 20} onClick={() => addPage(false)}>+ Page</button>
+          <button className={btn} disabled={pages >= 20} onClick={() => addPage(true)}>Duplicate page</button>
+          <button className={btn} disabled={pages < 2} onClick={deletePage}>Delete page</button>
+        </nav>
         <aside className="order-3 space-y-3 text-sm">
           {el && (
             <fieldset disabled={el.locked} className="space-y-2">
@@ -213,6 +259,14 @@ export default function DesignStudio() {
                   <select aria-label="Text align" value={el.align} onChange={(e) => patch({ align: e.target.value as El["align"] })}><option>left</option><option>center</option><option>right</option></select>
                 </div>
               </>}
+              {el.kind === "text" && <>
+                <label className="block">Font<select className="w-full" value={el.font ?? "Plus Jakarta Sans"} onChange={(e) => patch({ font: e.target.value })}>{["Plus Jakarta Sans", "Georgia", "Arial", "Times New Roman", "Courier New", "Impact", "Verdana", "Trebuchet MS"].map((f) => <option key={f}>{f}</option>)}</select></label>
+                <label className="block">Letter spacing<input type="range" min={-5} max={40} value={el.spacing ?? 0} onChange={(e) => patch({ spacing: +e.target.value })} /></label>
+                <label className="block">Line height<input type="range" min={0.8} max={2} step={0.05} value={el.leading ?? 1.18} onChange={(e) => patch({ leading: +e.target.value })} /></label>
+                <label className="block">Outline<input type="color" value={el.stroke ?? "#000000"} onChange={(e) => patch({ stroke: e.target.value })} /> <button className={btn} onClick={() => patch({ stroke: undefined })}>None</button></label>
+              </>}
+              {el.kind !== "image" && <label className="block">Gradient<input type="color" value={el.fill2 ?? el.fill} onChange={(e) => patch({ fill2: e.target.value })} /> <button className={btn} onClick={() => patch({ fill2: undefined })}>None</button></label>}
+              <button className={btn} aria-pressed={!!el.shadow} onClick={() => patch({ shadow: !el.shadow })}>Shadow</button>
               <div className="grid grid-cols-2 gap-2">{num("X", "x")}{num("Y", "y")}{num("Width", "w")}{num("Height", "h")}{num("Rotate", "rot")}{el.kind === "text" && num("Font size", "size")}</div>
               {el.kind !== "image" && <label className="block">Colour<input type="color" value={el.fill} onChange={(e) => patch({ fill: e.target.value })} /></label>}
               <label className="block">Opacity<input type="range" min={0.05} max={1} step={0.05} value={el.opacity} onChange={(e) => patch({ opacity: +e.target.value })} /></label>
@@ -224,12 +278,13 @@ export default function DesignStudio() {
               </div>
             </fieldset>
           )}
+          {ids.length > 1 && <div className="flex gap-2"><button className={btn} onClick={() => group(uid())}>Group {ids.length}</button><button className={btn} onClick={() => group()}>Ungroup</button></div>}
           <h2 className="font-semibold">Layers</h2>
-          <ul className="space-y-1">{[...doc.els].reverse().map((e) => (
+          <ul className="space-y-1">{[...pageEls].reverse().map((e) => (
             <li key={e.id} className={`flex items-center gap-1 rounded-md border p-1 ${e.id === sel ? "border-link" : "border-border"}`}>
               <button className="min-w-0 flex-1 truncate text-left" onClick={() => setSel(e.id)}>{e.text || e.kind}</button>
-              <button aria-label="Bring forward" onClick={() => change({ els: reorder(doc.els, e.id, 1) })}>↑</button>
-              <button aria-label="Send backward" onClick={() => change({ els: reorder(doc.els, e.id, -1) })}>↓</button>
+              <button aria-label="Bring forward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, 1)] })}>↑</button>
+              <button aria-label="Send backward" onClick={() => change({ els: [...doc.els.filter((x) => (x.p ?? 0) !== page), ...reorder(pageEls, e.id, -1)] })}>↓</button>
               <button onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, hidden: !x.hidden } : x)) })}>{e.hidden ? "Show" : "Hide"}</button>
               <button onClick={() => change({ els: doc.els.map((x) => (x.id === e.id ? { ...x, locked: !x.locked } : x)) })}>{e.locked ? "Unlock" : "Lock"}</button>
             </li>

@@ -70,13 +70,20 @@ function drawEl(c: CanvasRenderingContext2D, e: El) {
   const { w, h } = e;
   c.save(); c.translate(e.x, e.y); c.rotate((e.rot * Math.PI) / 180);
   c.globalAlpha = e.opacity; c.fillStyle = e.fill;
+  if (e.fill2) { const g = c.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, e.fill); g.addColorStop(1, e.fill2); c.fillStyle = g; }
+  if (e.shadow) { c.shadowColor = "#0008"; c.shadowBlur = 18; c.shadowOffsetY = 8; }
+  const poly = (pts: number[][]) => { c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x * w, y * h)); c.fill(); };
   if (e.kind === "rect" || e.kind === "line") c.fillRect(-w / 2, -h / 2, w, h);
   else if (e.kind === "ellipse") { c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); c.fill(); }
   else if (e.kind === "triangle") { c.beginPath(); c.moveTo(0, -h / 2); c.lineTo(w / 2, h / 2); c.lineTo(-w / 2, h / 2); c.fill(); }
+  else if (e.kind === "star") poly(Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5, r = i % 2 ? 0.22 : 0.5; return [Math.sin(a) * r, -Math.cos(a) * r]; }));
+  else if (e.kind === "hexagon") poly([[-0.25, -0.5], [0.25, -0.5], [0.5, 0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0]]);
+  else if (e.kind === "arrow") poly([[-0.5, -0.2], [0.1, -0.2], [0.1, -0.5], [0.5, 0], [0.1, 0.5], [0.1, 0.2], [-0.5, 0.2]]);
   else if (e.kind === "image") { const i = images.get(e.src!); if (i?.complete && i.naturalWidth) c.drawImage(i, -w / 2, -h / 2, w, h); }
   else {
     const size = e.size ?? 48, lines: string[] = [];
-    c.font = `${e.bold ? 700 : 500} ${size}px "Plus Jakarta Sans", sans-serif`;
+    c.font = `${e.bold ? 700 : 500} ${size}px "${e.font ?? "Plus Jakarta Sans"}", sans-serif`;
+    c.letterSpacing = `${e.spacing ?? 0}px`;
     for (const para of (e.text ?? "").split("\n")) {
       let line = "";
       for (const word of para.split(" ")) {
@@ -87,19 +94,23 @@ function drawEl(c: CanvasRenderingContext2D, e: El) {
     }
     c.textAlign = e.align ?? "center"; c.textBaseline = "middle";
     const x = e.align === "left" ? -w / 2 : e.align === "right" ? w / 2 : 0;
-    lines.forEach((l, n) => c.fillText(l, x, (n - (lines.length - 1) / 2) * size * 1.18));
+    lines.forEach((l, n) => {
+      const y = (n - (lines.length - 1) / 2) * size * (e.leading ?? 1.18);
+      if (e.stroke) { c.strokeStyle = e.stroke; c.lineWidth = size / 10; c.lineJoin = "round"; c.strokeText(l, x, y); }
+      c.fillText(l, x, y);
+    });
   }
   c.restore();
 }
-export function render(el: HTMLCanvasElement, d: Doc, scale = 1) {
+export function render(el: HTMLCanvasElement, d: Doc, scale = 1, page = 0, clear = false) {
   el.width = d.w * scale; el.height = d.h * scale;
   const c = el.getContext("2d")!;
   c.scale(scale, scale);
-  const t = templates.find((x) => x.name === d.template);
+  const t = clear ? undefined : templates.find((x) => x.name === d.template);
   if (t) { const g = c.createLinearGradient(0, 0, d.w, d.h); g.addColorStop(0, t.bg[0]); g.addColorStop(1, t.bg[1]); c.fillStyle = g; } else c.fillStyle = d.bg;
-  c.fillRect(0, 0, d.w, d.h);
+  if (!clear) c.fillRect(0, 0, d.w, d.h);
   if (t) decorate(c, t, d.w, d.h);
-  d.els.filter((e) => !e.hidden).forEach((e) => drawEl(c, e));
+  d.els.filter((e) => !e.hidden && (e.p ?? 0) === page).forEach((e) => drawEl(c, e));
 }
 export function fromTemplate(t: Template, w = 1080, h = 1080): Doc {
   const u = Math.min(w, h) / 1080;
