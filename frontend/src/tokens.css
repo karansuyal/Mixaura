@@ -1,0 +1,19 @@
+@import "tailwindcss";
+:root,[data-theme="light"]{--bg:#f5f4ff;--surface:#fff;--surface-2:#ede9ff;--border:#e0dcf8;--text:#12103a;--muted:#5b5886;
+--brand:#7048f5;--action:#6a3df0;--on-action:#fff;--success:#0f7a4a;--error:#c23a3a;--link:#5b30e0;
+--font:"Plus Jakarta Sans",system-ui,sans-serif;--r-sm:8px;--r-md:10px;--r-lg:14px;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;color-scheme:light}
+:root[data-theme="dark"]{--bg:#09092a;--surface:#11113a;--surface-2:#1d1b52;--border:#2b2968;--text:#f7f7ff;--muted:#aaa8d0;
+--brand:#a99aff;--link:#b3a2ff;--success:#2fbf7f;--error:#ff7a7a;color-scheme:dark}
+@theme inline{--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-2:var(--surface-2);--color-border:var(--border);
+--color-text:var(--text);--color-muted:var(--muted);--color-action:var(--action);--color-link:var(--link);--color-error:var(--error);--font-sans:var(--font)}
+body{background:var(--bg);color:var(--text);font-family:var(--font)}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.grid-bg{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px}
+.card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);transition:transform .2s,box-shadow .2s,border-color .2s}
+a.card:hover{transform:translateY(-3px);border-color:var(--link);box-shadow:0 12px 32px -12px color-mix(in srgb,var(--brand) 45%,transparent)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}main{animation:enter .35s ease-out}
+.btn-grad{background-image:linear-gradient(100deg,#5b32e8,#8b4cf6)}
+.hero-grad{background:radial-gradient(90% 140% at 100% 0,color-mix(in srgb,var(--action) 35%,transparent),transparent 65%)}
+.text-grad{background:linear-gradient(90deg,#8b6cff,#c58bff);-webkit-background-clip:text;background-clip:text;color:transparent}

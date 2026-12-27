@@ -1,0 +1,60 @@
+# Development status
+
+## Milestone 1a: backend foundation (26 Dec 2026)
+Done: register, login, logout, hashed server sessions, Origin check against CSRF, login rate limit,
+trial credit wallet with ledger, initial migration, health check, light and dark color tokens.
+
+Commands: `pip install -r requirements.txt`, `alembic revision --autogenerate -m initial`,
+`alembic upgrade head`, `python -m pytest`.
+Tests: 2 passed, 0 failed (SQLite, in-process client). PostgreSQL and a live server are untested.
+
+Credentials needed: none yet.
+
+Open: no frontend screens; no email verification, password reset, Google sign-in or account deletion;
+rate limit is per process (use Redis, and configure trusted proxy headers when deployed); no Docker or CI.
+
+## Architecture
+Modular monolith: React/Vite web app, FastAPI API, PostgreSQL, then object storage and a
+Redis job queue when image uploads arrive. AI providers sit behind adapters.
+Split `main.py` into route and service modules as the second module is added.
+Serve web and API under one site (e.g. app. and api. subdomains) so the session cookie works.
+
+## Next: 1b
+React app: sign-up and sign-in screens, dashboard shell, theme switch, then the landing page.
+
+## Visual direction from the references
+- Editors: dark canvas, floating tool bar, before/after panels (OpenArt).
+- Dashboard: quiet sidebar, project thumbnails, compact credit meter (Meepo).
+- Product Studio: upload, preview and presets columns with a batch strip below (AIProdShot).
+
+## Milestone 1a.1: hardening and 1b preparation (26 Dec 2026)
+This replaces the 1a test results and "Next" note above.
+- CORS with credentials for the one configured origin.
+- Validation errors no longer echo passwords; `no-store` on API responses.
+- Old session revoked on sign-in; expired sessions of that user removed; broken hashes handled; rehash on login.
+- SQLite foreign keys on; config loaded from `backend/.env`; unsafe production settings refused.
+- Dependencies pinned. Vite, React and TypeScript scaffold with API client and tokens.
+
+Tests: 7 passed on SQLite and on PostgreSQL 16. Migration upgrade, check, downgrade, upgrade passed on both
+(schema unchanged). Frontend build passed. Not tested: Windows, a real browser session against a live server.
+
+Remaining: email verification, password reset, Google sign-in, account deletion; rate limit is in memory,
+per process and per IP; registration reveals whether an email exists; no breached-password check;
+no Docker or CI.
+
+## Next: 1b
+Sign-up and sign-in screens, protected dashboard shell, light/dark switch.
+
+## Milestone 1b (26 Dec 2026): replaces the earlier "Next: 1b" note
+Done: sign-up and login with validation and errors; protected routes; session restore; responsive dashboard;
+credits, profile, logout; persisted theme; empty state and studio placeholders. UI primitives are hand-written
+in shadcn style (no shadcn CLI or Radix). Backend unchanged.
+Tests: build passed, 7 backend tests passed, e2e/run.py passed in Chromium against the live API.
+Not tested: Windows, Safari, Firefox, real phones; light theme not visually reviewed.
+Remaining: projects API, settings, password reset, email verification, Google sign-in, account deletion.
+
+## Milestone 2a: Image Studio basics (26 Dec 2026)
+Done, all in the browser: upload and drag-and-drop, crop, resize, rotate, flip, undo/redo, original view,
+PNG/JPG/WebP export with quality. No credits used; images are not uploaded or saved.
+Tests: build, e2e/image.py and e2e/run.py (results reported with delivery). Real phones and Windows untested.
+Remaining: saved projects, zoom/pan, layers, text, OCR, background removal.
