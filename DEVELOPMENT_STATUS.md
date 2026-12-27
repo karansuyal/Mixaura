@@ -63,3 +63,9 @@ Remaining: saved projects, zoom/pan, layers, text, OCR, background removal.
 ## Credit history and admin overview (27 Dec 2026)
 Added GET /api/v1/credits/history and /api/v1/admin/stats (ADMIN_EMAILS), with Credits and Admin pages.
 Remaining: payments, subscriptions, admin user management and audit logs, AI provider features, email verification.
+
+
+## PDF Studio Phase 1: Organize (27 Dec 2026)
+Merge, split, extract, delete, reorder, rotate, duplicate, insert. POST /api/v1/pdf/organize (pypdf), sign-in required, no credits charged, files not stored.
+Limits: 20 files, 50 MB, 200 pages. Encrypted PDFs are refused. Bookmarks are not kept.
+Remaining phases: edit, convert, OCR and security, AI assistant, optimize, batch and forms.

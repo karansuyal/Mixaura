@@ -1,139 +1,147 @@
-import { useState } from "react";
-import { degrees, PDFDocument } from "pdf-lib";
-import { ArrowDown, ArrowUp, FileText, Image, Upload, X } from "lucide-react";
-import { Button, Input } from "../components/ui";
+import { useRef, useState, useEffect } from "react";
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist";
+import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { PDFDocument } from "pdf-lib";
+import { ArrowDown, ArrowUp, Copy, Download, FilePlus, Redo2, RotateCw, Scissors, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
+import { BASE } from "../api";
+GlobalWorkerOptions.workerSrc = worker;
 
-type Item = { key: string; file: File; pages: number };
-const MAX_FILES = 20, MAX_TOTAL = 50 * 1024 * 1024;
-const isPdf = (f: File) => f.type === "application/pdf";
-const load = async (f: File) => PDFDocument.load(await f.arrayBuffer());
-
-async function addImage(doc: PDFDocument, file: File) {
-  // Drawing through a canvas applies phone photo rotation and handles WebP.
-  const bmp = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = bmp.width; canvas.height = bmp.height;
-  const c = canvas.getContext("2d")!;
-  c.fillStyle = "#fff"; c.fillRect(0, 0, bmp.width, bmp.height); c.drawImage(bmp, 0, 0);
-  const jpg = await doc.embedJpg(canvas.toDataURL("image/jpeg", 0.92));
-  const [w, h] = bmp.width > bmp.height ? [842, 595] : [595, 842]; // A4 in points
-  const s = Math.min((w - 40) / bmp.width, (h - 40) / bmp.height);
-  doc.addPage([w, h]).drawImage(jpg, { x: (w - bmp.width * s) / 2, y: (h - bmp.height * s) / 2, width: bmp.width * s, height: bmp.height * s });
-}
-
-/** "1-3, 5" becomes [0, 1, 2, 4]. */
-function parsePages(text: string, total: number) {
-  const out: number[] = [];
-  for (const part of text.split(",")) {
-    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-    const a = Number(m?.[1]), b = Number(m?.[2] ?? m?.[1]);
-    if (!m || a < 1 || b < a || b > total) throw new Error(`Enter pages from 1 to ${total}, such as 1-3, 5.`);
-    for (let i = a; i <= b; i++) out.push(i - 1);
-  }
-  return out;
-}
-
-async function save(doc: PDFDocument, name: string) {
-  const bytes = await doc.save();
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-  a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+type Page = { id: string; file: number; index: number; turn: number; thumb: string };
+const btn = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2 disabled:opacity-40";
 
 export default function PdfStudio() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [range, setRange] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-  const single = items.length === 1 && isPdf(items[0].file) ? items[0] : null;
+  const files = useRef<File[]>([]), docs = useRef<PDFDocumentProxy[]>([]), view = useRef<HTMLCanvasElement>(null), drag = useRef("");
+  const [hist, setHist] = useState<Page[][]>([[]]), [at, setAt] = useState(0);
+  const pages = hist[at];
+  const [active, setActive] = useState(""), [picked, setPicked] = useState<string[]>([]);
+  const [zoom, setZoom] = useState(1), [every, setEvery] = useState(1), [busy, setBusy] = useState(""), [error, setError] = useState(""), [done, setDone] = useState("");
+  const current = pages.find((p) => p.id === active) ?? pages[0];
+  const targets = picked.length ? picked : current ? [current.id] : [];
+  const commit = (next: Page[]) => { setHist([...hist.slice(0, at + 1), next].slice(-50)); setAt(Math.min(at + 1, 49)); setDone(""); };
 
-  async function run(job: () => Promise<void>) {
-    setBusy(true); setError(""); setDone("");
-    try { await job(); }
-    catch (e) { setError(e instanceof Error ? e.message : "That didn’t work."); }
-    finally { setBusy(false); }
+  useEffect(() => {
+    const canvas = view.current;
+    if (!canvas || !current) return;
+    let stop = false, task: { cancel: () => void } | undefined;
+    void (async () => {
+      const page = current.file < 0 ? null : await docs.current[current.file].getPage(current.index + 1);
+      if (stop) return;
+      if (!page) { canvas.width = 595 * zoom; canvas.height = 842 * zoom; const c = canvas.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height); return; }
+      const viewport = page.getViewport({ scale: zoom, rotation: (page.rotate + current.turn) % 360 });
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      const r = page.render({ canvasContext: canvas.getContext("2d")!, viewport }); task = r;
+      await r.promise.catch(() => {});
+    })();
+    return () => { stop = true; task?.cancel(); };
+  }, [current?.id, current?.turn, zoom]);
+
+  async function add(list: File[]) {
+    if (busy || !list.length) return;
+    setError(""); setDone("");
+    const added: Page[] = [];
+    try {
+      for (let file of list) {
+        setBusy(`Reading ${file.name}…`);
+        if (file.type === "image/png" || file.type === "image/jpeg") {
+          const d = await PDFDocument.create(), bytes = await file.arrayBuffer();
+          const img = file.type === "image/png" ? await d.embedPng(bytes) : await d.embedJpg(bytes);
+          d.addPage([img.width, img.height]).drawImage(img);
+          file = new File([new Uint8Array(await d.save())], file.name + ".pdf", { type: "application/pdf" });
+        }
+        if (files.current.length >= 20 || [...files.current, file].reduce((n, f) => n + f.size, 0) > 50 * 1024 * 1024) throw new Error("Use up to 20 files and 50 MB in total.");
+        const doc = await getDocument({ data: await file.arrayBuffer() }).promise.catch(() => { throw new Error(`${file.name} is damaged, locked or not a PDF.`); });
+        if (pages.length + added.length + doc.numPages > 200) throw new Error("A document can have up to 200 pages.");
+        const n = files.current.push(file) - 1; docs.current[n] = doc;
+        for (let i = 0; i < doc.numPages; i++) {
+          const page = await doc.getPage(i + 1), viewport = page.getViewport({ scale: 220 / page.getViewport({ scale: 1 }).width });
+          const c = Object.assign(document.createElement("canvas"), { width: viewport.width, height: viewport.height });
+          await page.render({ canvasContext: c.getContext("2d")!, viewport }).promise;
+          added.push({ id: crypto.randomUUID(), file: n, index: i, turn: 0, thumb: c.toDataURL() });
+        }
+      }
+    } catch (e) { setError((e as Error).message); }
+    if (added.length) {
+      const i = current && picked.length === 1 ? pages.findIndex((p) => p.id === picked[0]) + 1 : pages.length;
+      commit([...pages.slice(0, i), ...added, ...pages.slice(i)]);
+    }
+    setBusy("");
   }
 
-  const add = (files: File[]) => run(async () => {
-    const all = [...items.map((i) => i.file), ...files];
-    if (all.length > MAX_FILES || all.reduce((n, f) => n + f.size, 0) > MAX_TOTAL) throw new Error("Use up to 20 files and 50 MB in total.");
-    const next: Item[] = [];
-    for (const file of files) {
-      if (!isPdf(file) && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error(`${file.name}: choose a PDF, JPG, PNG or WebP.`);
-      let pages = 1;
-      try { if (isPdf(file)) pages = (await load(file)).getPageCount(); else (await createImageBitmap(file)).close(); }
-      catch { throw new Error(`${file.name} is damaged or password protected.`); }
-      next.push({ key: crypto.randomUUID(), file, pages });
-    }
-    setItems((old) => [...old, ...next]);
-  });
+  async function exportPdf(subset: Page[], split = 0) {
+    setBusy("Processing…"); setError(""); setDone("");
+    const used = [...new Set(subset.map((p) => p.file).filter((f) => f >= 0))];
+    const body = new FormData();
+    (used.length ? used : [0]).forEach((f) => body.append("files", files.current[f]));
+    body.append("plan", JSON.stringify(subset.map((p) => [p.file < 0 ? -1 : used.indexOf(p.file), p.index, p.turn])));
+    body.append("split", String(split));
+    try {
+      const res = await fetch(`${BASE}/api/v1/pdf/organize`, { method: "POST", credentials: "include", body });
+      if (!res.ok) { const d = (await res.json().catch(() => null))?.detail; throw new Error(typeof d === "string" ? d : `Processing failed (${res.status}).`); }
+      const name = split ? "mixaura-split.zip" : "mixaura.pdf";
+      const url = URL.createObjectURL(await res.blob());
+      Object.assign(document.createElement("a"), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setDone(`${name} downloaded.`);
+    } catch (e) { setError(e instanceof TypeError ? "Can’t reach Mixaura. Try again." : (e as Error).message); }
+    setBusy("");
+  }
 
-  const combine = () => run(async () => {
-    const out = await PDFDocument.create();
-    for (const { file } of items) {
-      if (!isPdf(file)) { await addImage(out, file); continue; }
-      const src = await load(file);
-      (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
-    }
-    await save(out, "mixaura-combined.pdf"); setDone("PDF downloaded.");
-  });
-
-  const extract = () => run(async () => {
-    const src = await load(single!.file), out = await PDFDocument.create();
-    (await out.copyPages(src, parsePages(range, single!.pages))).forEach((p) => out.addPage(p));
-    await save(out, "mixaura-pages.pdf"); setDone("Pages downloaded.");
-  });
-
-  const rotate = () => run(async () => {
-    const doc = await load(single!.file);
-    doc.getPages().forEach((p) => p.setRotation(degrees((p.getRotation().angle + 90) % 360)));
-    await save(doc, "mixaura-rotated.pdf"); setDone("Rotated PDF downloaded.");
-  });
-
-  const move = (i: number, by: number) => setItems((old) => {
-    const next = [...old];
-    [next[i], next[i + by]] = [next[i + by], next[i]];
-    return next;
-  });
-  const icon = "grid size-10 place-items-center rounded-[10px] hover:bg-surface-2 disabled:opacity-30";
+  const move = (id: string, to: number) => { const next = [...pages], from = next.findIndex((p) => p.id === id); if (from < 0 || to < 0 || to >= next.length) return; next.splice(to, 0, ...next.splice(from, 1)); commit(next); };
+  const picker = <input type="file" multiple className="sr-only" disabled={!!busy} accept="application/pdf,image/png,image/jpeg" onChange={(e) => { void add(Array.from(e.target.files!)); e.target.value = ""; }} />;
+  const index = pages.findIndex((p) => p.id === current?.id);
+  const selected = pages.filter((p) => targets.includes(p.id));
+  const tools = [
+    ["Rotate", RotateCw, () => commit(pages.map((p) => targets.includes(p.id) ? { ...p, turn: (p.turn + 90) % 360 } : p))],
+    ["Duplicate", Copy, () => commit(pages.flatMap((p) => targets.includes(p.id) ? [p, { ...p, id: crypto.randomUUID() }] : [p]))],
+    ["Delete", Trash2, () => { commit(pages.filter((p) => !targets.includes(p.id))); setPicked([]); }],
+    ["Blank page", FilePlus, () => commit([...pages.slice(0, index + 1), { id: crypto.randomUUID(), file: -1, index: 0, turn: 0, thumb: "" }, ...pages.slice(index + 1)])],
+    ["Move up", ArrowUp, () => move(current.id, index - 1)],
+    ["Move down", ArrowDown, () => move(current.id, index + 1)],
+  ] as const;
 
   return (
-    <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) void add(Array.from(e.dataTransfer.files)); }}>
-      <h1 className="text-2xl font-bold tracking-tight">PDF Studio</h1>
-      <p className="mt-1 text-muted">Your files stay on this device.</p>
-      <label className="mt-5 grid cursor-pointer justify-items-center gap-2 rounded-[14px] border border-dashed border-border bg-surface p-8 text-center hover:border-link focus-within:border-link">
-        <Upload className="size-7 text-link" />
-        <span className="font-semibold">Drop PDFs or images, or choose files</span>
-        <span className="text-sm text-muted">Up to 20 files, 50 MB in total</span>
-        <input type="file" multiple disabled={busy} className="sr-only" accept="application/pdf,image/png,image/jpeg,image/webp"
-          onChange={(e) => { void add(Array.from(e.target.files!)); e.target.value = ""; }} />
-      </label>
+    <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(Array.from(e.dataTransfer.files)); }}>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+        <h1 className="mr-auto font-bold">PDF Studio</h1>
+        <label className={`${btn} cursor-pointer focus-within:outline-2`}><Upload className="size-4" />{pages.length ? "Add or insert" : "Upload"}{picker}</label>
+        <button className={btn} aria-label="Undo" disabled={!at} onClick={() => setAt(at - 1)}><Undo2 className="size-4" /></button>
+        <button className={btn} aria-label="Redo" disabled={at >= hist.length - 1} onClick={() => setAt(at + 1)}><Redo2 className="size-4" /></button>
+        <button className={btn} aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)}><ZoomOut className="size-4" /></button>
+        <button className={btn} aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom(zoom + 0.25)}><ZoomIn className="size-4" /></button>
+        <button className={`${btn} btn-grad text-white`} disabled={!pages.length || !!busy} onClick={() => void exportPdf(pages)}><Download className="size-4" />Export PDF</button>
+      </div>
       {error && <p role="alert" className="mt-3 text-sm text-error">{error}</p>}
-      <p role="status" className="mt-3 text-sm text-muted">{busy ? "Working…" : done}</p>
-      {items.length > 0 && (
-        <>
-          <ol className="divide-y divide-border rounded-[14px] border border-border bg-surface">
-            {items.map(({ key, file, pages }, i) => (
-              <li key={key} className="flex items-center gap-2 py-2 pl-4 pr-2">
-                {isPdf(file) ? <FileText className="size-5 shrink-0 text-link" /> : <Image className="size-5 shrink-0 text-link" />}
-                <div className="mr-auto min-w-0"><p className="truncate text-sm font-medium">{file.name}</p><p className="text-xs text-muted">{pages} {pages === 1 ? "page" : "pages"}</p></div>
-                <button className={icon} aria-label={`Move ${file.name} up`} disabled={busy || i === 0} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></button>
-                <button className={icon} aria-label={`Move ${file.name} down`} disabled={busy || i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></button>
-                <button className={icon} aria-label={`Remove ${file.name}`} disabled={busy} onClick={() => setItems(items.filter((x) => x.key !== key))}><X className="size-4" /></button>
+      <p role="status" className="my-2 text-sm text-link">{busy || done}</p>
+      {!current ? (
+        <label className="grid min-h-80 cursor-pointer place-content-center justify-items-center gap-3 rounded-[12px] border border-dashed border-border p-6 text-center hover:border-link">
+          <Upload className="size-9 text-link" /><span className="font-semibold">Drop PDFs or images, or choose files</span><span className="text-sm text-muted">Up to 20 files, 50 MB and 200 pages. Export sends them to the server for processing; they aren’t saved.</span>{picker}
+        </label>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-[11rem_minmax(0,1fr)_13rem]">
+          <ul aria-label="Pages" className="flex gap-2 overflow-auto lg:max-h-[70vh] lg:flex-col">
+            {pages.map((p, i) => (
+              <li key={p.id} draggable onDragStart={() => { drag.current = p.id; }} onDrop={(e) => { if (drag.current) { e.preventDefault(); e.stopPropagation(); move(drag.current, i); drag.current = ""; } }} onDragEnd={() => { drag.current = ""; }}
+                className={`w-28 shrink-0 rounded-[8px] border-2 p-1.5 lg:w-full ${p.id === current.id ? "border-link" : "border-border"}`}>
+                <button className="grid h-32 w-full place-items-center overflow-hidden" aria-label={`Show page ${i + 1}`} onClick={() => setActive(p.id)}>
+                  {p.thumb ? <img src={p.thumb} alt="" className="max-h-24 max-w-24" style={{ transform: `rotate(${p.turn}deg)` }} /> : <span className="text-xs text-muted">Blank</span>}
+                </button>
+                <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={picked.includes(p.id)} onChange={() => setPicked(picked.includes(p.id) ? picked.filter((x) => x !== p.id) : [...picked, p.id])} />Page {i + 1}</label>
               </li>
             ))}
-          </ol>
-          <Button className="mt-4 w-full sm:w-auto" loading={busy} onClick={combine}>{items.length > 1 ? "Merge into one PDF" : "Download as PDF"}</Button>
-          {single ? (
-            <div className="mt-6 flex flex-wrap items-end gap-3 border-t border-border pt-5">
-              <label className="text-sm">Pages to extract<Input value={range} placeholder="1-3, 5" onChange={(e) => setRange(e.target.value)} /></label>
-              <Button onClick={extract} disabled={busy || !range.trim()}>Extract pages</Button>
-              <Button onClick={rotate} disabled={busy}>Rotate all 90°</Button>
+          </ul>
+          <div className="grid max-h-[70vh] min-h-80 overflow-auto rounded-[12px] bg-surface-2 p-3"><canvas ref={view} aria-label={`Page ${index + 1} preview`} className="m-auto shadow-xl" /></div>
+          <aside className="space-y-2">
+            <p className="text-sm text-muted">{selected.length} page{selected.length === 1 ? "" : "s"} selected</p>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+              {tools.map(([label, Icon, run]) => <button key={label} className={btn} disabled={!!busy || (label !== "Delete" && label !== "Rotate" && pages.length >= 200 && label !== "Move up" && label !== "Move down")} onClick={run}><Icon className="size-4" />{label}</button>)}
+              <button className={btn} disabled={!!busy || !selected.length} onClick={() => void exportPdf(selected)}><Scissors className="size-4" />Extract selected</button>
             </div>
-          ) : <p className="mt-3 text-sm text-muted">To extract or rotate pages, keep only one PDF in the list.</p>}
-        </>
+            <label className="block pt-2 text-sm font-medium">Split every
+              <input type="number" min={1} max={pages.length} value={every} onChange={(e) => setEvery(Math.max(1, Math.floor(+e.target.value) || 1))} className="mx-2 w-16" />pages
+            </label>
+            <button className={`${btn} w-full`} disabled={!!busy || pages.length < 2} onClick={() => void exportPdf(pages, every)}>Split into ZIP</button>
+          </aside>
+        </div>
       )}
     </div>
   );

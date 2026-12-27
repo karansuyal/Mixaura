@@ -14,6 +14,7 @@ from .config import ORIGIN, SECURE, TRIAL
 from .db import LoginSession, Session, Transaction, User, Wallet, now
 from .account import make_router as account_router
 from .projects import make_router
+from .pdf import make_router as pdf_router
 from .insights import make_router as insights_router, is_admin
 
 app = FastAPI(title="Mixaura API")
@@ -35,6 +36,8 @@ async def guard(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("origin") != ORIGIN:
             return JSONResponse({"detail": "Origin not allowed"}, 403)
+    if request.url.path.startswith("/api/v1/pdf") and int(request.headers.get("content-length") or 0) > 55 * 1024 * 1024:
+        return JSONResponse({"detail": "Upload is over 50 MB"}, 413)
     res = await call_next(request)
     res.headers["X-Content-Type-Options"] = "nosniff"
     res.headers["X-Frame-Options"] = "DENY"
@@ -115,3 +118,4 @@ def me(user=Depends(current), s=Depends(db)):
 app.include_router(make_router(current, db))
 app.include_router(account_router(current, db, limit, ph, start))
 app.include_router(insights_router(current, db))
+app.include_router(pdf_router(current))
