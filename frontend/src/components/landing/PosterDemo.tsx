@@ -7,6 +7,13 @@ const themes = [
   { name: "Peacock", bg: "#0b7a75", ink: "#ffffff", pop: "#ffb327" },
   { name: "Indigo", bg: "#2b1d8f", ink: "#ffffff", pop: "#3ee0ac" },
 ];
+const kinds = {
+  Shop: { en: ["Sharma General Store", "50% OFF", "Festival sale", "This week only"], hi: ["शर्मा जनरल स्टोर", "50% छूट", "त्योहार सेल", "सिर्फ़ इस हफ़्ते"] },
+  Coaching: { en: ["Bright Future Classes", "OPEN", "Admissions 2027", "Book a free demo class"], hi: ["ब्राइट फ्यूचर क्लासेस", "प्रवेश शुरू", "सत्र 2027", "मुफ़्त डेमो क्लास"] },
+  Food: { en: ["Anand Sweets", "₹99", "Special thali", "Order today"], hi: ["आनंद स्वीट्स", "₹99", "स्पेशल थाली", "आज ही ऑर्डर करें"] },
+};
+type Kind = keyof typeof kinds;
+const sizes = { Post: 1350, Status: 1920 };
 const font = '"Bricolage Grotesque", "Baloo 2", sans-serif';
 
 function fit(c: CanvasRenderingContext2D, text: string, y: number, size: number, width = 920) {
@@ -18,8 +25,14 @@ function fit(c: CanvasRenderingContext2D, text: string, y: number, size: number,
 
 export default function PosterDemo() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [shop, setShop] = useState("Sharma General Store");
-  const [offer, setOffer] = useState("50% OFF");
+  const [kind, setKind] = useState<Kind>("Shop");
+  const [lang, setLang] = useState<"en" | "hi">("en");
+  const [size, setSize] = useState<keyof typeof sizes>("Post");
+  const [shop, setShop] = useState(kinds.Shop.en[0]);
+  const [offer, setOffer] = useState(kinds.Shop.en[1]);
+  const [, , tag, foot] = kinds[kind][lang];
+  const height = sizes[size];
+  const load = (k: Kind, l: "en" | "hi") => { setKind(k); setLang(l); setShop(kinds[k][l][0]); setOffer(kinds[k][l][1]); };
   const [theme, setTheme] = useState(themes[0]);
 
   useEffect(() => {
@@ -27,11 +40,12 @@ export default function PosterDemo() {
     const draw = () => {
       const c = ref.current?.getContext("2d");
       if (!c || !live) return;
-      c.fillStyle = theme.bg; c.fillRect(0, 0, 1080, 1350);
+      c.fillStyle = theme.bg; c.fillRect(0, 0, 1080, height);
+      const mid = height / 2 + 115;
       // sunburst behind the offer
-      c.save(); c.translate(540, 700); c.fillStyle = "rgba(255,255,255,.13)";
+      c.save(); c.translate(540, mid - 90); c.fillStyle = "rgba(255,255,255,.13)";
       for (let i = 0; i < 18; i++) {
-        c.rotate(Math.PI / 9); c.beginPath(); c.moveTo(0, 0); c.lineTo(-90, -1100); c.lineTo(90, -1100); c.fill();
+        c.rotate(Math.PI / 9); c.beginPath(); c.moveTo(0, 0); c.lineTo(-130, -1600); c.lineTo(130, -1600); c.fill();
       }
       c.restore();
       // scalloped awning, like a shop front
@@ -40,18 +54,18 @@ export default function PosterDemo() {
         c.fillRect(i * 120, 0, 120, 140); c.beginPath(); c.arc(i * 120 + 60, 140, 60, 0, Math.PI); c.fill();
       }
       c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = theme.ink;
-      fit(c, shop || "Your shop name", 340, 100);
-      fit(c, "Festival sale", 470, 54);
-      c.fillStyle = theme.pop; c.beginPath(); c.arc(540, 790, 270, 0, Math.PI * 2); c.fill();
+      fit(c, shop || "Your shop name", mid - 450, 100);
+      fit(c, tag, mid - 320, 54);
+      c.fillStyle = theme.pop; c.beginPath(); c.arc(540, mid, 270, 0, Math.PI * 2); c.fill();
       c.fillStyle = theme.pop === "#e8316f" ? "#ffffff" : "#1c0f3d";
-      fit(c, offer || "Your offer", 790, 150, 470);
+      fit(c, offer || "Your offer", mid, 150, 470);
       c.fillStyle = theme.ink;
-      fit(c, "This week only", 1180, 60);
+      fit(c, foot, mid + 390, 60);
     };
     draw(); // draw at once, then again when the web font arrives
-    document.fonts.load(`800 80px ${font}`, shop + offer).then(draw, () => {});
+    document.fonts.load(`800 80px ${font}`, shop + offer + tag + foot).then(draw, () => {});
     return () => { live = false; };
-  }, [shop, offer, theme]);
+  }, [shop, offer, theme, tag, foot, height]);
 
   const tilt = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -67,11 +81,18 @@ export default function PosterDemo() {
 
   return (
     <div className="mx-auto grid w-full max-w-xl items-center gap-6 sm:grid-cols-[1fr_13rem]">
-      <div className="lp-tilt mx-auto w-full max-w-sm" onPointerMove={tilt} onPointerLeave={flat}>
-        <canvas ref={ref} width={1080} height={1350} role="img" aria-label={`Poster preview for ${shop}: ${offer}`} className="h-auto w-full rounded-2xl" />
+      <div className={`lp-tilt mx-auto w-full ${size === "Post" ? "max-w-sm" : "max-w-[17rem]"}`} onPointerMove={tilt} onPointerLeave={flat}>
+        <canvas ref={ref} width={1080} height={height} role="img" aria-label={`Poster preview for ${shop}: ${offer}`} className="h-auto w-full rounded-2xl" />
       </div>
       <div className="space-y-4 text-left">
-        <label className="block text-sm font-semibold">Shop name
+        {([["Poster type", Object.keys(kinds), kind, (v: string) => load(v as Kind, lang)],
+          ["Language", ["English", "हिंदी"], lang === "en" ? "English" : "हिंदी", (v: string) => load(kind, v === "English" ? "en" : "hi")],
+          ["Size", Object.keys(sizes), size, (v: string) => setSize(v as keyof typeof sizes)]] as const).map(([label, options, value, pick]) => (
+          <div key={label} role="group" aria-label={label} className="flex gap-1 rounded-xl bg-surface-2 p-1">
+            {options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => pick(o)} className="flex-1 rounded-lg px-1 py-2 text-xs font-bold aria-pressed:bg-action">{o}</button>)}
+          </div>
+        ))}
+        <label className="block text-sm font-semibold">Name
           <input value={shop} maxLength={30} onChange={(e) => setShop(e.target.value)} className="mt-1 w-full" />
         </label>
         <label className="block text-sm font-semibold">Offer

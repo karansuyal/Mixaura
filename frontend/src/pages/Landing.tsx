@@ -1,5 +1,6 @@
 import Navbar from "../components/landing/Navbar";
 import Hero from "../components/landing/Hero";
+import ToolFinder from "../components/landing/ToolFinder";
 import Studios from "../components/landing/Studios";
 import Showcase from "../components/landing/Showcase";
 import Features from "../components/landing/Features";
@@ -15,6 +16,7 @@ export default function Landing() {
       <Navbar />
       <main id="main">
         <Hero />
+        <ToolFinder />
         <Studios />
         <Showcase />
         <Features />

@@ -4,7 +4,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { Logo } from "../ui";
 import { studios } from "../../lib/studios";
 
-const links = [["Features", "#features"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
+const links = [["Tools", "#tools"], ["Features", "#features"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -27,7 +27,9 @@ export default function Navbar() {
   }, []);
   const close = () => setOpen(false);
   return (
-    <header className={`sticky top-0 z-30 border-b transition-colors ${scrolled || open ? "border-border bg-bg/85 backdrop-blur" : "border-transparent"}`}>
+    <header className={`sticky top-0 z-30 transition-all duration-300 ${scrolled ? "px-2 pt-2" : ""}`}>
+      <div aria-hidden className="lp-progress" />
+      <div className={`mx-auto transition-all duration-300 ${scrolled || open ? "max-w-6xl rounded-2xl border border-border bg-bg/80 shadow-xl shadow-black/30 backdrop-blur-lg" : "max-w-6xl border border-transparent"}`}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-5">
         <span className="mr-auto"><Logo /></span>
         <details className="relative hidden md:block">
@@ -46,6 +48,7 @@ export default function Navbar() {
           {[["Studios", "#studios"], ...links].map(([name, href]) => <a key={href} href={href} onClick={close} className="block py-3">{name}</a>)}
         </div>
       )}
+      </div>
     </header>
   );
 }

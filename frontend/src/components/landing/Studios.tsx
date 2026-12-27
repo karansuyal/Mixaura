@@ -17,7 +17,7 @@ export default function Studios() {
         {studios.map(({ id, name, shot, icon: Icon }, i) => {
           const s = info[id];
           return (
-            <article key={id} id={`studio-${id}`} className="lp-stack grid scroll-mt-24 gap-6 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1fr_1.25fr] lg:items-center"
+            <article key={id} id={`studio-${id}`} className="lp-stack grid scroll-mt-24 origin-top gap-6 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1fr_1.25fr] lg:items-center"
               style={{ background: s.bg, color: s.ink, top: `${5 + i * 1.25}rem` }}>
               <div>
                 <Icon className="size-10" />
