@@ -21,3 +21,13 @@ html{scroll-behavior:smooth}
 @keyframes lp-fill{to{scale:1 1}}
 @supports (animation-timeline:view()){@media (min-width:1024px) and (min-height:640px) and (prefers-reduced-motion:no-preference){.lp-stack:not(:last-child){animation:lp-sink linear both;animation-timeline:view();animation-range:exit-crossing 0% exit-crossing 100%}}}
 @keyframes lp-sink{to{scale:.94;filter:brightness(.7)}}
+.lp-crop{animation:lp-crop 5s ease-in-out infinite alternate}
+@keyframes lp-crop{to{inset:11cqw 13cqw 8cqw 9cqw}}
+.lp-fill{animation:lp-slide 3s ease-in-out infinite alternate}
+@keyframes lp-slide{from{width:35%}}
+.lp-bob{animation:lp-bob 3s ease-in-out infinite alternate}
+@keyframes lp-bob{to{translate:0 -1.5cqw}}
+.lp-sign{stroke-dasharray:1;animation:lp-sign 4s ease-in-out infinite}
+@keyframes lp-sign{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+.lp-pick{animation:lp-pick 4s ease-in-out infinite alternate}
+@keyframes lp-pick{to{translate:0 1.2cqw}}

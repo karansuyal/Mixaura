@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { mockups } from "./Mockups";
 import { studios } from "../../lib/studios";
 
 const info: Record<string, { bg: string; ink: string; line: string; tools: string[] }> = {
@@ -14,8 +15,9 @@ export default function Studios() {
     <section id="studios" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24 sm:px-5">
       <h2 className="text-4xl font-extrabold sm:text-6xl">Four studios, one account</h2>
       <div className="mt-10 space-y-8">
-        {studios.map(({ id, name, shot, icon: Icon }, i) => {
+        {studios.map(({ id, name, icon: Icon }, i) => {
           const s = info[id];
+          const Mock = mockups[id];
           return (
             <article key={id} id={`studio-${id}`} className="lp-stack grid scroll-mt-24 origin-top gap-6 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-[1fr_1.25fr] lg:items-center"
               style={{ background: s.bg, color: s.ink, top: `${5 + i * 1.25}rem` }}>
@@ -26,7 +28,7 @@ export default function Studios() {
                 <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">{s.tools.map((t) => <li key={t} className="rounded-full border-2 border-current px-3 py-1">{t}</li>)}</ul>
                 <Link to="/signup" className="mt-7 inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold" style={{ background: s.ink, color: s.bg }}>Open {name}</Link>
               </div>
-              <img src={shot} alt={`${name} preview`} loading="lazy" className={`aspect-[16/11] w-full rounded-2xl bg-[#140d33] shadow-2xl shadow-black/40 ${id === "product" ? "object-contain p-6" : "object-cover object-top"}`} />
+              <div role="img" aria-label={`Illustration of ${name}`} className="@container aspect-[16/11] w-full overflow-hidden rounded-2xl shadow-2xl shadow-black/40"><div aria-hidden className="size-full"><Mock /></div></div>
             </article>
           );
         })}
