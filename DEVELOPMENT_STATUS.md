@@ -108,3 +108,8 @@ Next: M2 AI removal/scenes via FastAPI adapters with credit charging (needs prov
 Added: 8 flat mockups, marketplace size presets, feature and dimension graphics, marketing creatives, studio light, apply-to-all, batch ZIP (PNG/JPG/WebP), measured photo check (not AI), tabbed tool layout.
 Verified: build, unit tests, ZIP opens in Python. Not verified: in-browser interaction.
 Not built: AI background removal/scenes, product recognition, titles, descriptions, SEO keywords (need provider key, backend adapters, credit charging); photorealistic mockups.
+
+## Homepage redesign, Milestone 1 (27 Dec 2026)
+Done: dark visual system scoped to the homepage, sticky navbar with studios menu and mobile menu, hero, studio cards, title and meta tags.
+Pending: M2 before/after slider, bento features, how it works, scroll reveal; M3 pricing, FAQ, CTA, footer; M4 responsive, accessibility and performance review.
+Missing: AI generation, payments, Privacy Policy and Terms pages.

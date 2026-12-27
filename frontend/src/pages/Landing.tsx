@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Check, Menu, X } from "lucide-react";
-import { Logo, ThemeToggle } from "../components/ui";
-import { studios } from "../lib/studios";
+import { Check } from "lucide-react";
+import { Logo } from "../components/ui";
 import { plans } from "../lib/plans";
-import { Mountain, Poster, Sneaker } from "../components/Art";
+import Navbar from "../components/landing/Navbar";
+import Hero from "../components/landing/Hero";
+import Studios from "../components/landing/Studios";
+import "../components/landing/landing.css";
 
 const links = [["Features", "#features"], ["How it works", "#how"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
 const demos = [
@@ -27,59 +29,12 @@ const h2 = "text-2xl font-bold tracking-tight sm:text-4xl";
 const shotClass = "w-full rounded-[14px] border border-border shadow-2xl";
 
 export default function Landing() {
-  const [menu, setMenu] = useState(false);
   const [demo, setDemo] = useState(demos[0]);
   return (
-    <div>
-      <p className="bg-action px-4 py-2 text-center text-xs font-medium text-white">New: PDF Studio is here. Merge and extract pages free.</p>
-      <header className="sticky top-0 z-20 border-b border-border bg-bg">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
-          <span className="mr-auto"><Logo /></span>
-          {links.map(([n, h]) => <a key={h} href={h} className="hidden text-sm text-muted hover:text-text md:block">{n}</a>)}
-          <ThemeToggle />
-          <Link to="/login" className="text-sm font-semibold">Log in</Link>
-          <button className="md:hidden" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
-        </nav>
-        {menu && <div className="border-t border-border px-5 py-2 md:hidden">{links.map(([n, h]) => <a key={h} href={h} className="block py-3" onClick={() => setMenu(false)}>{n}</a>)}</div>}
-      </header>
-
-      <section className="hero-grad">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-24">
-          <div>
-            <p className="inline-block rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold">Your all-in-one creative studio</p>
-            <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-6xl">Everything Creative. <span className="text-grad block">One Workspace.</span></h1>
-            <p className="mt-5 max-w-md text-muted sm:text-lg">Edit images, make product photos, work with PDFs and design social posts in one place. AI tools are coming next.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/signup" className={`btn-grad ${primary}`}>Start Creating</Link>
-              <a href="#features" className="inline-flex h-12 items-center rounded-[10px] border border-border bg-surface px-6 text-sm font-semibold">Explore Features</a>
-            </div>
-          </div>
-          <div aria-hidden className="[perspective:1200px]">
-            <div className="card flex gap-3 p-3 shadow-2xl shadow-action/50 lg:[transform:rotateY(-14deg)_rotateX(4deg)]">
-              <div className="space-y-3">{studios.map(({ id, icon: Icon }) => <span key={id} className="grid size-9 place-items-center rounded-lg bg-surface-2"><Icon className="size-4 text-link" /></span>)}</div>
-              <Mountain className="h-64 min-w-0 flex-1 rounded-lg" />
-              <div className="w-20 space-y-3">{[80, 55, 70, 40].map((n) => <span key={n} className="block h-2 rounded bg-surface-2" style={{ width: `${n}%` }} />)}<span className="btn-grad block h-7 rounded-md" /></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="studios" className="mx-auto grid max-w-6xl gap-4 px-5 sm:grid-cols-2 lg:grid-cols-4">
-        {studios.map(({ id, name, about, icon: Icon }) => (
-          <Link key={id} to="/signup" className="card p-5">
-            <span className="btn-grad grid size-11 place-items-center rounded-xl text-white"><Icon className="size-5" /></span>
-            <h3 className="mt-4 font-semibold">{name}</h3><p className="mt-1 text-sm text-muted">{about}</p>
-          </Link>
-        ))}
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 pt-14">
-        <div className="grid items-end gap-4 sm:grid-cols-[1.5fr_1fr_0.77fr]">
-          {([[Mountain, "Image editing"], [Sneaker, "Product photos"], [Poster, "Posters"]] as const).map(([Art, label]) => (
-            <figure key={label} className="card p-2"><Art className="aspect-[4/3] w-full rounded-[10px]" /><figcaption className="px-1 pt-2 text-sm font-semibold">{label}<span className="font-normal text-muted"> (sample artwork)</span></figcaption></figure>
-          ))}
-        </div>
-      </section>
+    <div className="lp">
+      <Navbar />
+      <Hero />
+      <Studios />
 
       <section id="features" className={section}>
         <h2 className={h2}>See what you can do today</h2>
