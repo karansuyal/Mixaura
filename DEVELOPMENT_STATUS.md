@@ -126,3 +126,11 @@ Pending: M4 responsive, accessibility and performance review; Privacy Policy and
 Done: skip link, Escape and outside click close menus, font preconnect, lazy Design Studio and Browse pages.
 Tested: Chromium at 320 to 1920px, menu, tabs, slider, FAQ, anchors, signup and login links, axe.
 Not tested: Safari, Firefox, real phones, Lighthouse.
+
+## Homepage premium visual upgrade (1 Jan 2027)
+Done: navy/violet tokens; new hero with layered real screenshots; poster demo moved to its own section; studio cards in a two-column grid; navbar stays sticky on all sections; features and How it works cards; highlighted Free plan; FAQ expand animation; new CTA and footer.
+Components updated: Hero, Studios, Navbar, Features, Pricing, Footer, landing.css; e2e/run.py heading text.
+Preserved: Tool Finder, poster demo, before/after slider, routes, login/signup links, pricing data. No new dependencies, no backend changes.
+Tested: TypeScript + production build, 8 unit tests, Chromium at 320/375/430/768/1024/1366/1920px (no horizontal overflow), mobile menu, search, slider value, in-page anchors.
+Not tested: e2e/run.py, clicking through login/signup/studios with a backend, Safari, Firefox, real phones, Lighthouse.
+Remaining: no Privacy Policy/Terms pages (links not added); no real Product Studio screenshot (drawn preview used); Showcase layout unchanged apart from theme; hero copy says "powered by AI" but AI generation is not built yet.
