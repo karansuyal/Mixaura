@@ -9,8 +9,15 @@ const links = [["Tools", "#tools"], ["Features", "#features"], ["Pricing", "#pri
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const scroll = () => setScrolled(window.scrollY > 8);
+    const scroll = () => {
+      setScrolled(window.scrollY > 8);
+      // From the "Four studios" section downwards the navbar stays away.
+      const past = (document.getElementById("studios")?.getBoundingClientRect().top ?? Infinity) <= 81;
+      setHidden(past);
+      if (past) setOpen(false);
+    };
     scroll();
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
@@ -27,7 +34,7 @@ export default function Navbar() {
   }, []);
   const close = () => setOpen(false);
   return (
-    <header className={`sticky top-0 z-30 transition-all duration-300 ${scrolled ? "px-2 pt-2" : ""}`}>
+    <header className={`sticky top-0 z-30 transition-all duration-300 ${hidden ? "invisible -translate-y-full opacity-0" : ""} ${scrolled ? "px-2 pt-2" : ""}`}>
       <div aria-hidden className="lp-progress" />
       <div className={`mx-auto transition-all duration-300 ${scrolled || open ? "max-w-6xl rounded-2xl border border-border bg-bg/80 shadow-xl shadow-black/30 backdrop-blur-lg" : "max-w-6xl border border-transparent"}`}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-5">
