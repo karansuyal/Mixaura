@@ -1,3 +1,4 @@
+import pages from "../lib/tools.json";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Combine, Copy, Droplets, Eraser, FileCheck2, FileImage, FileKey, FileMinus, FileOutput, FilePlus, FileSearch, FileSpreadsheet, FileText, FormInput, GitCompare, Image, Layers, ListOrdered, Lock, LockOpen, PenLine, Presentation, RotateCw, ScanText, Scissors, Shapes, Shrink, Wrench } from "lucide-react";
 import PdfStudio from "./PdfStudio";
@@ -13,10 +14,10 @@ const groups = [
 ] as const;
 const standalone = ["protect", "unlock", "redact", "clean", "ocr", "text", "compress", "flatten", "repair", "compare"];
 
-export default function PdfHub() {
+export default function PdfHub({ tool }: { tool?: string }) {
   const [params] = useSearchParams();
-  const group = groups.find((g) => g.items.some((i) => i[0] === params.get("tool")));
-  const item = group?.items.find((i) => i[0] === params.get("tool"));
+  const group = groups.find((g) => g.items.some((i) => i[0] === (tool ?? params.get("tool"))));
+  const item = group?.items.find((i) => i[0] === (tool ?? params.get("tool")));
 
   if (group && item) {
     const [id, name, about, Icon] = item;
@@ -40,7 +41,7 @@ export default function PdfHub() {
           <h2 className="mb-3 text-lg font-bold">{g.title}</h2>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {g.items.map(([id, name, about, Icon]) => (
-              <Link key={id} to={`?tool=${id}`} className="card p-5 text-center">
+              <Link key={id} to={pages.find((p) => p.studio === "pdf" && p.tool === id)?.slug.replace(/^/, "/") ?? `/studio/pdf?tool=${id}`} className="card p-5 text-center">
                 <span className="mx-auto grid size-15 place-items-center rounded-2xl text-white" style={{ background: `linear-gradient(135deg, ${g.color}, color-mix(in srgb, ${g.color} 55%, #160f5c))` }}><Icon className="size-7" /></span>
                 <h3 className="mt-4 font-bold">{name}</h3><p className="mt-1 text-sm text-muted">{about}</p>
               </Link>

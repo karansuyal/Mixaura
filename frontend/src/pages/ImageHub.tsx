@@ -1,3 +1,4 @@
+import pages from "../lib/tools.json";
 import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Contrast, Crop, FileType2, FlipHorizontal2, LayoutPanelLeft, Palette, RotateCw, ScanText, Scaling, Shrink, Type } from "lucide-react";
 import ImageStudio from "./ImageStudio";
@@ -13,10 +14,10 @@ const groups = [
 
 const tile = (color: string) => ({ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 55%, #160f5c))` });
 
-export default function ImageHub() {
+export default function ImageHub({ tool }: { tool?: string }) {
   const [params] = useSearchParams();
   // A saved project with no tool chosen opens in the full editor.
-  const chosen = params.get("tool") ?? (params.has("project") ? "editor" : null);
+  const chosen = (tool ?? params.get("tool")) ?? (params.has("project") ? "editor" : null);
   const group = groups.find((g) => g.items.some((i) => i[0] === chosen));
   const item = group?.items.find((i) => i[0] === chosen);
 
@@ -42,7 +43,7 @@ export default function ImageHub() {
           <h2 className="mb-3 text-lg font-bold">{g.title}</h2>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {g.items.map(([id, name, about, Icon]) => (
-              <Link key={id} to={`?tool=${id}`} className="card p-5 text-center">
+              <Link key={id} to={pages.find((p) => p.studio === "image" && p.tool === id)?.slug.replace(/^/, "/") ?? `/studio/image?tool=${id}`} className="card p-5 text-center">
                 <span className="mx-auto grid size-15 place-items-center rounded-2xl text-white" style={tile(g.color)}><Icon className="size-7" /></span>
                 <h3 className="mt-4 font-bold">{name}</h3><p className="mt-1 text-sm text-muted">{about}</p>
               </Link>

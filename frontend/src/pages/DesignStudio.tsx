@@ -30,7 +30,7 @@ type Drag = { mode: "move" | "size" | "turn"; el: El; x: number; y: number; befo
 
 export default function DesignStudio() {
   const { user } = useAuth();
-  const DRAFT = `mixaura-design-draft-${user?.email}`;
+  const DRAFT = `mixaura-design-draft-${user?.email ?? "guest"}`;
   const [params] = useSearchParams();
   const wanted = templates.find((t) => t.name === params.get("t"));
   const [h, setH] = useState<History>(() => {

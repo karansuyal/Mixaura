@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { studios } from "../../lib/studios";
 
+import tools from "../../lib/tools.json";
+
 const columns: [string, [string, string][]][] = [
   ["Product", [["Features", "#features"], ["Showcase", "#showcase"], ["Pricing", "#pricing"]]],
   ["Studios", studios.map((s) => [s.name, `#studio-${s.id}`])],
@@ -26,6 +28,7 @@ export default function Footer() {
             </nav>
           ))}
         </div>
+        <nav aria-label="Tools" className="mx-auto flex max-w-6xl flex-wrap gap-x-5 gap-y-2 px-5 pb-10 text-sm text-muted">{tools.map((t) => <Link key={t.slug} to={`/${t.slug}`}>{t.title}</Link>)}</nav>
         <p aria-hidden className="lp-display text-center text-[19vw] leading-[0.9] font-extrabold text-surface">Mixaura</p>
         <p className="border-t border-border px-5 py-5 text-center text-xs text-muted">© 2026 Mixaura</p>
       </footer>

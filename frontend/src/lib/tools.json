@@ -1,0 +1,100 @@
+[
+ {
+  "slug": "compress-pdf",
+  "studio": "pdf",
+  "tool": "compress",
+  "title": "Compress PDF",
+  "description": "Make a PDF file smaller."
+ },
+ {
+  "slug": "merge-pdf",
+  "studio": "pdf",
+  "tool": "merge",
+  "title": "Merge PDF",
+  "description": "Join several PDF files into one."
+ },
+ {
+  "slug": "split-pdf",
+  "studio": "pdf",
+  "tool": "split",
+  "title": "Split PDF",
+  "description": "Cut a PDF into smaller files."
+ },
+ {
+  "slug": "pdf-to-word",
+  "studio": "pdf",
+  "tool": "docx",
+  "title": "PDF to Word",
+  "description": "Get the text of a PDF in a Word file."
+ },
+ {
+  "slug": "pdf-to-jpg",
+  "studio": "pdf",
+  "tool": "jpg",
+  "title": "PDF to JPG",
+  "description": "Save every PDF page as a JPG image."
+ },
+ {
+  "slug": "image-to-pdf",
+  "studio": "pdf",
+  "tool": "images",
+  "title": "Image to PDF",
+  "description": "Turn JPG and PNG images into a PDF."
+ },
+ {
+  "slug": "sign-pdf",
+  "studio": "pdf",
+  "tool": "sign",
+  "title": "Sign PDF",
+  "description": "Draw your signature on a PDF."
+ },
+ {
+  "slug": "ocr-pdf",
+  "studio": "pdf",
+  "tool": "ocr",
+  "title": "OCR PDF",
+  "description": "Make a scanned PDF searchable."
+ },
+ {
+  "slug": "compress-image",
+  "studio": "image",
+  "tool": "compress",
+  "title": "Compress Image",
+  "description": "Make a photo file smaller in your browser."
+ },
+ {
+  "slug": "resize-image",
+  "studio": "image",
+  "tool": "resize",
+  "title": "Resize Image",
+  "description": "Set the width and height of a photo."
+ },
+ {
+  "slug": "crop-image",
+  "studio": "image",
+  "tool": "crop",
+  "title": "Crop Image",
+  "description": "Keep only the part of a photo you need."
+ },
+ {
+  "slug": "convert-image",
+  "studio": "image",
+  "tool": "convert",
+  "title": "Convert Image",
+  "description": "Change a photo to PNG, JPG or WebP."
+ },
+ {
+  "slug": "background-remove",
+  "studio": "product",
+  "tool": "",
+  "title": "Remove Plain Background",
+  "description": "Remove a plain, single-colour background from a product photo."
+ },
+ {
+  "slug": "poster-maker",
+  "studio": "design",
+  "tool": "",
+  "title": "Poster Maker",
+  "description": "Make posters and social posts from templates."
+ }
+]

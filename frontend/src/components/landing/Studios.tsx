@@ -26,7 +26,7 @@ export default function Studios() {
                 <h3 className="lp-display mt-5 text-3xl font-extrabold sm:text-5xl">{name}</h3>
                 <p className="mt-3 text-lg">{s.line}</p>
                 <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">{s.tools.map((t) => <li key={t} className="rounded-full border-2 border-current px-3 py-1">{t}</li>)}</ul>
-                <Link to="/signup" className="mt-7 inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold" style={{ background: s.ink, color: s.bg }}>Open {name}</Link>
+                <Link to={`/studio/${id}`} className="mt-7 inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold" style={{ background: s.ink, color: s.bg }}>Open {name}</Link>
               </div>
               <div role="img" aria-label={`Illustration of ${name}`} className="@container aspect-[16/11] w-full overflow-hidden rounded-2xl shadow-2xl shadow-black/40"><div aria-hidden className="size-full"><Mock /></div></div>
             </article>

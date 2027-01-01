@@ -1,6 +1,7 @@
 import hashlib, logging, os, secrets, smtplib, ssl
 from datetime import timedelta
 from email.message import EmailMessage
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, select
@@ -19,6 +20,15 @@ class Confirm(BaseModel): password: str = Field(max_length=128)
 def digest(t): return hashlib.sha256(t.encode()).hexdigest()
 
 def send(to: str, link: str):
+    key = os.getenv("BREVO_API_KEY")
+    if key:  # HTTPS, for hosts that block SMTP ports
+        try:
+            httpx.post("https://api.brevo.com/v3/smtp/email", headers={"api-key": key}, timeout=15, json={
+                "sender": {"email": os.environ["MAIL_FROM"]}, "to": [{"email": to}], "subject": "Reset your Mixaura password",
+                "textContent": f"Open this link within 30 minutes to set a new password:\n\n{link}"}).raise_for_status()
+        except (httpx.HTTPError, KeyError):
+            logging.exception("Password reset email failed")
+        return
     host = os.getenv("SMTP_HOST")
     if not host:  # development only; production is refused before reaching here
         print(f"PASSWORD RESET LINK for {to}: {link}", flush=True); return
@@ -47,7 +57,7 @@ def make_router(current, db, limit, ph, start):
 
     @router.post("/auth/forgot-password", status_code=202, dependencies=[Depends(limit)])
     def forgot(body: Forgot, tasks: BackgroundTasks, s=Depends(db)):
-        if PRODUCTION and not os.getenv("SMTP_HOST"):
+        if PRODUCTION and not (os.getenv("SMTP_HOST") or os.getenv("BREVO_API_KEY")):
             raise HTTPException(503, "Password reset email isn't configured")
         user = s.scalar(select(User).where(User.email == body.email.lower()))
         if user:

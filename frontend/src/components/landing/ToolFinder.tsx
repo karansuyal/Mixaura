@@ -29,9 +29,9 @@ export default function ToolFinder() {
       </div>
       <p role="status" className="sr-only">{found.length} tools found</p>
       <ul className="mt-8 flex min-h-48 flex-wrap content-start justify-center gap-3">
-        {found.map(({ tool, studio: { icon: Icon, color, name } }) => (
+        {found.map(({ tool, studio: { id, icon: Icon, color, name } }) => (
           <li key={tool}>
-            <Link to="/signup" title={name} className="lp-chip flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold">
+            <Link to={`/studio/${id}`} title={name} className="lp-chip flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold">
               <Icon aria-hidden className="size-4" style={{ color }} />{tool}
             </Link>
           </li>
