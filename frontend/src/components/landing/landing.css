@@ -1,6 +1,6 @@
 html{scroll-behavior:smooth}
-.lp{--bg:#111322;--surface:#22243a;--surface-2:#191b2b;--border:#33365a;--text:#fff;--muted:#a4a5b8;--link:#a99aff;--brand:#7962f5;--action:#6a52e8;color-scheme:dark;background:var(--bg);color:var(--text);overflow-x:clip}
-.lp-hero{background:radial-gradient(55% 60% at 75% 40%,#7962f555,transparent),radial-gradient(40% 50% at 0% 100%,#a99aff22,transparent)}
+.lp{--bg:#140d33;--surface:#231a52;--surface-2:#1b1342;--border:#3c3078;--text:#fff;--muted:#a4a5b8;--link:#a99aff;--brand:#7962f5;--action:#6a52e8;color-scheme:dark;background:var(--bg);color:var(--text);overflow-x:clip}
+.lp-hero{background:radial-gradient(55% 60% at 75% 40%,#7962f555,transparent),radial-gradient(40% 50% at 0% 100%,#e8316f33,transparent)}
 .lp h1,.lp h2,.lp-display{font-family:"Bricolage Grotesque",var(--font)}
 .lp-tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s ease-out}
 .lp-tilt canvas{box-shadow:0 30px 70px #0008}
@@ -11,12 +11,12 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .lp-stack{box-shadow:0 -12px 40px #0006}
 @media (min-width:1024px) and (min-height:640px){.lp-stack{position:sticky;min-height:30rem}}
-
+.lp-awning{height:3.5rem;background:radial-gradient(circle at 50% 0,#fff 2.45rem,#0000 2.5rem) 0 0/10rem 100% repeat-x,radial-gradient(circle at 50% 0,#e8316f 2.45rem,#0000 2.5rem) 5rem 0/10rem 100% repeat-x}
 .lp-chip{transition:translate .2s,border-color .2s}
 .lp-chip:hover{translate:0 -3px;border-color:var(--link)}
 .lp h1{animation:lp-in .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes lp-in{from{opacity:0;translate:0 24px}}
-.lp-progress{position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#6a52e8,#a99aff);transform-origin:left;scale:0 1;z-index:40}
+.lp-progress{position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#ffb327,#e8316f,#6a52e8);transform-origin:left;scale:0 1;z-index:40}
 @supports (animation-timeline:scroll()){.lp-progress{animation:lp-fill linear both;animation-timeline:scroll()}}
 @keyframes lp-fill{to{scale:1 1}}
 @supports (animation-timeline:view()){@media (min-width:1024px) and (min-height:640px) and (prefers-reduced-motion:no-preference){.lp-stack:not(:last-child){animation:lp-sink linear both;animation-timeline:view();animation-range:exit-crossing 0% exit-crossing 100%}}}
@@ -33,15 +33,3 @@ html{scroll-behavior:smooth}
 @keyframes lp-pick{to{translate:0 1.2cqw}}
 .lp-slide{animation:lp-slidein .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes lp-slidein{from{translate:12% 0;opacity:0}}
-
-.lp-grad{background:linear-gradient(100deg,#a99aff,#7962f5);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lp-card{background:linear-gradient(160deg,#2a2c48,#22243a 55%);border:1px solid var(--border);border-radius:1.5rem;transition:translate .25s,border-color .25s,box-shadow .25s}
-.lp-card:hover{translate:0 -4px;border-color:#7962f5;box-shadow:0 20px 50px #7962f533}
-.lp-shot{display:block;width:100%;height:auto;border-radius:.9rem;border:1px solid #a99aff44;box-shadow:0 30px 60px #0009}
-.lp-float{animation:lp-float 7s ease-in-out infinite alternate}
-@keyframes lp-float{to{translate:0 -10px}}
-#faq details::details-content{height:0;overflow:clip;transition:height .3s,content-visibility .3s allow-discrete}
-#faq details[open]::details-content{height:auto}
-.lp{interpolate-size:allow-keywords}
-@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.lp-reveal{animation:lp-in linear both;animation-timeline:view();animation-range:entry 0% entry 35%}}}
-@media (prefers-reduced-motion:reduce){.lp *{animation:none!important;transition:none!important}}

@@ -16,7 +16,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name=name).click()
     def theme(): return page.evaluate("document.documentElement.dataset.theme")
 
-    page.goto(WEB + "/"); expect(page.get_by_role("heading", level=1)).to_contain_text("One Platform")
+    page.goto(WEB + "/"); expect(page.get_by_role("heading", level=1)).to_contain_text("Make it here")
     page.goto(WEB + "/signup"); submit("Create account", "short")
     expect(page.locator("#password")).to_have_attribute("aria-invalid", "true")
     page.get_by_role("button", name="Show password").click()
